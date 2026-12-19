@@ -5,7 +5,7 @@ REMND is a simple browser app for viewing demo medications, setting daily remind
 ## Launch instructions
 
 1. Open [REMND](https://eliseosotelo.github.io/REMND/). Sample reminder cards are visible immediately.
-2. For the patient-record demonstration, select **Sign in** and use the starter's standalone launch with the [SMART Health IT sandbox](https://launch.smarthealthit.org/). Choose a synthetic patient when prompted.
+2. For the patient-record demonstration, select **Sign in** to open the REMND welcome screen. Select **Continue to sign in** to open the existing launch page. Use the [SMART Health IT sandbox](https://launch.smarthealthit.org/) with a synthetic patient when prompted.
 3. On returning to REMND, select **Add a reminder**. Choose a medication and a daily time, then select **Save reminder**.
 4. Use **Edit time** to change a time or **Mark as taken** to update the card.
 
@@ -13,7 +13,7 @@ The published launch has not yet been verified end to end. A successful patient 
 
 ## Requirement 1: Working app and purpose
 
-REMND helps a patient track a daily medication reminder. The starter displayed a broad patient summary. REMND focuses on medications, with colored reminder cards, a time editor and a Taken control.
+REMND helps a patient track a daily medication reminder. The starter displayed a broad patient summary. The new `signin.html` provides a matching welcome screen. REMND focuses on medications, with colored reminder cards, a time editor and a Taken control.
 
 ## Requirement 2: FHIR data retrieval and use
 
