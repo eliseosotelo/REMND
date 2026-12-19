@@ -120,7 +120,7 @@
         <div class="intro">
           <p class="eyebrow" id="today"></p>
           <h1>Your medicines for <span>today</span></h1>
-          <p class="sub">Your demo medication list.</p>
+          <p class="sub">Demo medication orders. Set a daily time on each reminder.</p>
         </div>
         <div class="progress-box" aria-live="polite">
           <div class="progress-label"><strong>Daily progress</strong><span id="progress-label"></span></div>
@@ -140,8 +140,9 @@
         <p class="sub" id="summary-patient">Demo patient</p>
         <h2>Medications</h2>
         <div id="summary-list"></div>
-        <h2>Recorded allergies</h2>
+        <h2>Allergy records</h2>
         <div id="summary-allergies"></div>
+        <p class="sub">Records may include historical, unconfirmed or refuted entries.</p>
         <p class="sub">This summary is for the selected demo record. It is not a complete clinical assessment.</p>
       </section>
       <p class="note">Reminders appear while this page is open. Settings reset when you reload.</p>
@@ -334,7 +335,9 @@
         var coding = (code.coding || [])[0] || {};
         var name = code.text || coding.display || coding.code || "Allergy name unavailable";
         var status = ((record.clinicalStatus || {}).coding || [])[0] || {};
-        allergies.appendChild(element("div", "summary-line", name + (status.code ? " · " + status.code : "")));
+        var verification = ((record.verificationStatus || {}).coding || [])[0] || {};
+        allergies.appendChild(element("div", "summary-line", name + " · " +
+          (status.code || "Clinical status unknown") + " · " + (verification.code || "Verification unknown")));
       });
     }
     function renderProgress() {
