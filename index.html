@@ -71,6 +71,8 @@
     .progress-label { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; font-size: .9rem; }
     .progress-track { background: #c6e2d2; height: 9px; border-radius: 10px; overflow: hidden; margin-top: .55rem; }
     #progress-fill { height: 100%; background: #087b66; border-radius: 10px; }
+    .allergy-warning { display: flex; gap: .5rem; align-items: flex-start; background: #fbe1dc; color: #85251c; border: 1px solid #d58a7c; border-radius: 11px; padding: .6rem; margin: .4rem 0 .7rem; font-size: .88rem; }
+    .allergy-warning svg { width: 21px; height: 21px; flex: none; fill: #ac3126; }
     .panel h2 { font-size: 1.1rem; }
     .schedule-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .8rem 0; border-bottom: 1px solid #c8dfd3; }
     .schedule-row button { border: 1px solid #a9cbbc; background: white; color: #176a57; padding: .55rem .7rem; border-radius: 10px; }
@@ -107,6 +109,7 @@
           <div class="progress-track" id="progress-track" role="progressbar" aria-label="Taken reminders" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-fill"></div></div>
         </div>
         <div class="next-box"><span aria-hidden="true">◷</span><div><p class="sub">Next reminder</p><strong id="next-reminder"></strong></div></div>
+        <p class="sub" id="allergy-note"></p>
         <div class="cards" id="cards"></div>
       </section>
       <section class="panel" id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden>
@@ -143,6 +146,8 @@
     var tabs = ["today", "schedule", "summary"];
     var options = [];
     var reminders = [];
+    var medicationRecords = [];
+    var allergyRecords = null;
     var editing = -1;
     var editor = byId("editor");
     var select = byId("medication");
@@ -190,6 +195,23 @@
         return (a.item.time || "99:99").localeCompare(b.item.time || "99:99") || a.index - b.index;
       });
     }
+    function conceptCodes(concept) {
+      return ((concept && concept.coding) || []).filter(function (coding) { return coding.system && coding.code; });
+    }
+    function statusCode(concept, code) {
+      return conceptCodes(concept).some(function (coding) { return coding.code === code; });
+    }
+    function possibleAllergy(name) {
+      var meds = medicationRecords.filter(function (record) { return medicationName(record) === name; });
+      var codes = meds.reduce(function (all, record) { return all.concat(conceptCodes(record.medicationCodeableConcept)); }, []);
+      return (allergyRecords || []).find(function (allergy) {
+        if (allergy.type !== "allergy" || (allergy.category || []).indexOf("medication") < 0 ||
+            !statusCode(allergy.clinicalStatus, "active") || !statusCode(allergy.verificationStatus, "confirmed")) return false;
+        return conceptCodes(allergy.code).some(function (a) {
+          return codes.some(function (m) { return m.system === a.system && m.code === a.code; });
+        });
+      });
+    }
     function renderCards() {
       cards.textContent = "";
       if (!reminders.length) cards.appendChild(element("p", "sub", "No medication records were returned, or they were unavailable."));
@@ -203,6 +225,12 @@
         icon.appendChild(element("span", "capsule"));
         top.appendChild(icon);
         card.append(top, element("h2", "", item.name));
+        if (possibleAllergy(item.name)) {
+          var warning = element("div", "allergy-warning");
+          warning.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 23 21H1Z"/><path d="M12 8v6m0 3v1" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>';
+          warning.appendChild(element("span", "", "Possible recorded allergy match. Review with a clinician or pharmacist."));
+          card.appendChild(warning);
+        }
         var actions = element("div", "card-actions");
 
         var status = currentStatus(item);
@@ -291,9 +319,19 @@
     byId("today").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
     // The starter client supplies the selected demo patient.
     FHIR.oauth2.ready().then(function (client) {
-      return client.request("MedicationRequest?patient=" + encodeURIComponent(client.patient.id) + "&_count=20");
-    }).then(function (bundle) {
+      var patient = encodeURIComponent(client.patient.id);
+      return Promise.all([
+        client.request("MedicationRequest?patient=" + patient + "&_count=20"),
+        client.request("AllergyIntolerance?patient=" + patient + "&_count=100").catch(function () { return null; })
+      ]);
+    }).then(function (bundles) {
+      var bundle = bundles[0];
       var items = ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+      medicationRecords = items;
+      allergyRecords = bundles[1] ? (bundles[1].entry || []).map(function (entry) { return entry.resource; }).filter(Boolean) : null;
+      byId("allergy-note").textContent = allergyRecords === null
+        ? "Allergy records could not be loaded. Warnings are unavailable."
+        : "Warnings check exact codes for confirmed active medication allergies only. An unmarked card does not establish safety.";
       options = items.map(medicationName).filter(function (name, index, all) { return all.indexOf(name) === index; });
       reminders = options.map(function (name) { return { name: name, time: "", status: "", day: "" }; });
       byId("welcome-screen").hidden = true;
