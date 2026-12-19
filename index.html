@@ -62,6 +62,9 @@
     .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; background: #d1efdf; padding: .55rem; }
     .tabs button { border: 0; border-radius: 12px; background: transparent; color: #345e4f; padding: .7rem .2rem; font-weight: 700; }
     .tabs button[aria-selected="true"] { background: #087b66; color: white; }
+    .card-actions button[aria-pressed="true"] { background: #d3efdf; border-radius: 10px; }
+    .card-actions .not-taken { color: #a02c23; }
+    .card-actions .taken { color: #087b55; }
     .panel h2 { font-size: 1.1rem; }
     .schedule-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .8rem 0; border-bottom: 1px solid #c8dfd3; }
     .schedule-row button { border: 1px solid #a9cbbc; background: white; color: #176a57; padding: .55rem .7rem; border-radius: 10px; }
@@ -182,12 +185,16 @@
         top.appendChild(icon);
         card.append(top, element("h2", "", item.name));
         var actions = element("div", "card-actions");
-        actions.appendChild(button(item.time ? "Edit time" : "Set time", function () { openEditor(index); }, "edit"));
-        var taken = currentStatus(item) === "taken";
-        var toggle = button(taken ? "✓ Taken" : "Mark as taken", function () { setStatus(item, taken ? "" : "taken"); });
-        toggle.setAttribute("aria-pressed", String(taken));
-        actions.appendChild(toggle);
+
+        var status = currentStatus(item);
+        ["taken", "not-taken"].forEach(function (value) {
+          var label = value === "taken" ? "✓ Taken" : "✕ Not taken";
+          var control = button(label, function () { setStatus(item, value); }, value);
+          control.setAttribute("aria-pressed", String(status === value));
+          actions.appendChild(control);
+        });
         card.appendChild(actions);
+        card.appendChild(button(item.time ? "Edit time" : "Set time", function () { openEditor(index); }, "edit"));
         cards.appendChild(card);
       });
     }
