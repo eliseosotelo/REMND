@@ -73,6 +73,13 @@
     #progress-fill { height: 100%; background: #087b66; border-radius: 10px; }
     .allergy-warning { display: flex; gap: .5rem; align-items: flex-start; background: #fbe1dc; color: #85251c; border: 1px solid #d58a7c; border-radius: 11px; padding: .6rem; margin: .4rem 0 .7rem; font-size: .88rem; }
     .allergy-warning svg { width: 21px; height: 21px; flex: none; fill: #ac3126; }
+    .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+    .card-actions button, .card > .edit, .card > button, .schedule-row button, .tabs button { min-height: 44px; }
+    .card-actions button { border: 2px solid transparent; border-radius: 11px; font-size: 1rem; padding: .6rem .35rem; }
+    .card-actions .taken { color: #075b42; background: #d3efdf; }
+    .card-actions .not-taken { color: #86271f; background: #f8dcd7; }
+    .card-actions button[aria-pressed="true"] { border-color: currentColor; font-weight: 800; }
+    .card > button { background: transparent; border: 0; color: #315b4e; font-weight: 650; padding: .35rem .25rem; }
     .panel h2 { font-size: 1.1rem; }
     .schedule-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .8rem 0; border-bottom: 1px solid #c8dfd3; }
     .schedule-row button { border: 1px solid #a9cbbc; background: white; color: #176a57; padding: .55rem .7rem; border-radius: 10px; }
@@ -182,10 +189,21 @@
       tabs.forEach(function (name) {
         byId("panel-" + name).hidden = name !== tab;
         byId("tab-" + name).setAttribute("aria-selected", String(name === tab));
+        byId("tab-" + name).tabIndex = name === tab ? 0 : -1;
       });
     }
     tabs.forEach(function (tab) {
-      byId("tab-" + tab).addEventListener("click", function () { showTab(tab); });
+      var tabButton = byId("tab-" + tab);
+      tabButton.tabIndex = tab === "today" ? 0 : -1;
+      tabButton.addEventListener("click", function () { showTab(tab); });
+      tabButton.addEventListener("keydown", function (event) {
+        if (["ArrowLeft", "ArrowRight", "Home", "End"].indexOf(event.key) < 0) return;
+        event.preventDefault();
+        var index = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 :
+          (tabs.indexOf(tab) + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+        showTab(tabs[index]);
+        byId("tab-" + tabs[index]).focus();
+      });
     });
     function currentStatus(item) { return item.day === dayKey() ? item.status : ""; }
     function setStatus(item, status) {
@@ -194,6 +212,9 @@
       item.day = dayKey();
       item.status = status;
       render();
+      var index = reminders.indexOf(item);
+      var control = cards.querySelector('[data-index="' + index + '"] [data-status="' + status + '"]');
+      if (control) control.focus();
     }
     function orderedReminders() {
       return reminders.map(function (item, index) { return { item: item, index: index }; }).sort(function (a, b) {
@@ -223,6 +244,7 @@
       orderedReminders().forEach(function (entry) {
         var item = entry.item, index = entry.index;
         var card = element("article", "card");
+        card.dataset.index = String(index);
         var top = element("div", "card-top");
         top.appendChild(element("span", "time", formatTime(item.time)));
         var icon = element("span", "pill-icon");
@@ -243,6 +265,8 @@
           var label = value === "taken" ? "✓ Taken" : "✕ Not taken";
           var control = button(label, function () { setStatus(item, value); }, value);
           control.setAttribute("aria-pressed", String(status === value));
+          control.dataset.status = value;
+          control.setAttribute("aria-label", label + " for " + item.name);
           actions.appendChild(control);
         });
         card.appendChild(actions);
@@ -252,6 +276,8 @@
             item.previousStatus = "";
             item.day = dayKey();
             render();
+            var control = cards.querySelector('[data-index="' + index + '"] [data-status="taken"]');
+            if (control) control.focus();
           }, "edit"));
         }
         card.appendChild(button(item.time ? "Edit time" : "Set time", function () { openEditor(index); }, "edit"));
