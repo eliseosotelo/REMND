@@ -5,394 +5,224 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>REMND | Medication Reminder</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
-    button, textarea { font: inherit; }
-    textarea { width: 100%; min-height: 6rem; }
-    .error { color: #8a1f1f; }
-    .muted { color: #444; }
-    .reminder-card { border: 1px solid #cbd5e1; border-radius: 0.65rem; padding: 1rem; margin: 0.75rem 0; }
-    .reminder-card h3 { margin: 0 0 0.5rem; font-size: 1rem; }
-    .reminder-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-    .reminder-card button { cursor: pointer; padding: 0.35rem 0.65rem; }
-    .reminder-status { margin: 0.5rem 0 0; }
-    #qr { display: none; margin-top: 0.75rem; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #c9e9df; color: #19342f; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    button, input, select { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #087b66; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .app { width: min(100% - 2rem, 510px); margin: 2rem auto; background: #fbfdfb; border-radius: 28px; overflow: hidden; box-shadow: 0 14px 38px #24574b24; }
+    .content { padding: 1.7rem 1.6rem 1.5rem; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand { display: flex; align-items: center; gap: .6rem; font-weight: 750; letter-spacing: .07em; color: #087b66; }
+    .logo { width: 36px; height: 36px; border-radius: 12px; background: #d6f3e9; display: grid; place-items: center; }
+    .capsule { width: 21px; height: 11px; border: 2px solid currentColor; border-radius: 12px; transform: rotate(-40deg); position: relative; }
+    .capsule::after { content: ""; position: absolute; left: 48%; top: 0; height: 100%; border-left: 2px solid currentColor; }
+    .launch { color: #087b66; font-weight: 650; font-size: .85rem; text-decoration: none; border: 1px solid #b6ded1; padding: .45rem .8rem; border-radius: 20px; }
+    .intro { margin: 2rem 0 1.2rem; }
+    .eyebrow { color: #517169; font-size: .8rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 .4rem; }
+    h1 { font-size: clamp(1.75rem, 6vw, 2.25rem); line-height: 1.12; letter-spacing: -.045em; margin: 0; }
+    h1 span { color: #078a70; }
+    .sub { color: #526c64; font-size: .9rem; margin: .55rem 0 0; line-height: 1.45; }
+    .cards { display: grid; gap: .8rem; }
+    .card { border-radius: 20px; padding: 1rem 1.1rem .75rem; background: #d7f3e8; }
+    .card:nth-child(3n + 1) { background: #f8ebc9; }
+    .card:nth-child(3n + 2) { background: #fae1dd; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+    .time { color: #40574e; font-size: .85rem; font-weight: 600; }
+    .pill-icon { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #ffffff75; color: #226e5e; }
+    .card h2 { font-size: 1.08rem; margin: .2rem 0 .8rem; overflow-wrap: anywhere; }
+    .card-actions { border-top: 1px solid #345b4824; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .55rem; }
+    .card-actions button { background: transparent; border: 0; color: #176a57; font-size: .85rem; font-weight: 700; padding: .35rem .2rem; }
+    .card-actions .edit { color: #52655e; font-weight: 600; }
+    .status { font-size: .8rem; color: #52655e; }
+    .add { width: 100%; margin-top: 1.15rem; border: 0; border-radius: 15px; background: #078a70; color: white; padding: .85rem 1rem; font-weight: 700; }
+    .note { font-size: .78rem; color: #526c64; line-height: 1.45; margin: .85rem 0 0; text-align: center; }
+    .bottom { height: 10px; background: #08aa8c; }
+    dialog { width: min(90vw, 390px); border: 0; border-radius: 22px; padding: 1.5rem; color: #19342f; background: #fbfdfb; box-shadow: 0 12px 35px #17372e44; }
+    dialog::backdrop { background: #19342f60; }
+    dialog h2 { margin: 0 0 1rem; }
+    dialog label { display: grid; gap: .35rem; margin: .8rem 0; font-size: .9rem; font-weight: 650; }
+    dialog input, dialog select { border: 1px solid #b6d2c8; background: white; color: #19342f; border-radius: 10px; padding: .65rem; min-width: 0; width: 100%; }
+    .dialog-actions { display: flex; gap: .65rem; align-items: center; }
+    .dialog-actions .add { margin: 0; }
+    .cancel { border: 0; background: transparent; color: #526c64; padding: .7rem; }
+    @media (max-width: 540px) {
+      .app { width: 100%; margin: 0; border-radius: 0; min-height: 100dvh; display: flex; flex-direction: column; }
+      .content { flex: 1; padding: 1.35rem 1.15rem; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>REMND — Medication Reminder</h1>
-    <section class="reminder-card" aria-labelledby="reminder-title">
-      <h2 id="reminder-title">Daily reminder</h2>
-      <p>Try the reminder controls here. Sign in to choose a medication from the demo patient record.</p>
-      <div class="reminder-actions">
-        <label>Medication <select id="reminder-med"><option value="demo">General demo reminder</option></select></label>
-        <label>Daily time <input id="reminder-time" type="time"></label>
-        <button id="set-reminder" type="button">Set reminder</button>
-        <button id="mark-taken" type="button">Mark as taken</button>
+  <main class="app">
+    <div class="content">
+      <header>
+        <div class="brand"><span class="logo" aria-hidden="true"><span class="capsule"></span></span> REMND</div>
+        <a class="launch" id="launch-link" href="./launch.html">Sign in</a>
+      </header>
+      <div class="intro">
+        <p class="eyebrow" id="today"></p>
+        <h1>Your medicines for <span>today</span></h1>
+        <p class="sub" id="intro-note">Showing sample reminders. Sign in to view medications from the demo record.</p>
       </div>
-      <p id="reminder-status" class="reminder-status" aria-live="polite">Pending · No reminder set</p>
-      <p class="muted">Keep this page open. Settings reset when you reload.</p>
-    </section>
-
-    <section id="signed-out">
-      <p>Open your demo patient record to view medications and set reminder times.</p>
-      <ul>
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
-    </section>
-
-    <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
-
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <p class="muted">Set a daily reminder while this page is open. Reminder settings reset when you reload.</p>
-      <div id="medications"></div>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
-
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
-        <p><button id="share" type="button">Create health link</button></p>
-        <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
-        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
-      </section>
-
-      <p><a href="./" id="sign-out">Sign out</a></p>
-    </section>
-
-    <p id="error" class="error" hidden></p>
+      <div class="cards" id="cards" aria-live="polite"></div>
+      <button class="add" id="add-reminder" type="button">＋ Add a reminder</button>
+      <p class="note">Reminders appear on this page while it is open. Settings reset when you reload.</p>
+    </div>
+    <div class="bottom" aria-hidden="true"></div>
   </main>
+  <dialog id="editor">
+    <form id="reminder-form">
+      <h2 id="editor-title">Add a reminder</h2>
+      <label>Medication <select id="medication" required></select></label>
+      <label>Daily time <input id="time" type="time" required></label>
+      <div class="dialog-actions">
+        <button class="cancel" id="cancel" type="button">Cancel</button>
+        <button class="add" type="submit">Save reminder</button>
+      </div>
+    </form>
+  </dialog>
   <script>
-    var params = new URLSearchParams(location.search);
-    var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
-    var summary = null;
-
-    FHIR.oauth2.ready()
-      .then(loadSummary)
-      .then(showSummary)
-      .catch(function (error) {
-        if (cameBackFromAuth) showError(error);
-      });
-
-    document.getElementById("sign-out").addEventListener("click", function (event) {
-      event.preventDefault();
-      sessionStorage.clear();
-      location.href = "./";
-    });
-
-    document.getElementById("share").addEventListener("click", function () {
-      createHealthLink(summary).catch(function (error) {
-        document.getElementById("share-status").textContent = error.message || String(error);
-      });
-    });
-
-    // The sandbox does not implement Patient/$summary. These reads are the
-    // sections of an International Patient Summary, scoped to the signed-in patient.
-    function loadSummary(client) {
-      var id = client.patient.id;
-      return Promise.all([
-        client.patient.read(),
-        search(client, "Condition", id),
-        search(client, "AllergyIntolerance", id),
-        search(client, "MedicationRequest", id),
-        search(client, "Immunization", id),
-        search(client, "Observation", id)
-      ]).then(function (rows) {
-        summary = {
-          patient: rows[0],
-          problems: rows[1],
-          allergies: rows[2],
-          medications: rows[3],
-          immunizations: rows[4],
-          results: rows[5]
-        };
-        return summary;
+    var today = new Date();
+    document.getElementById("today").textContent = today.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    var options = ["Demo medication A", "Demo medication B", "Demo medication C"];
+    var reminders = [
+      { name: options[0], time: "08:35", takenDay: "" },
+      { name: options[1], time: "13:45", takenDay: "" },
+      { name: options[2], time: "21:00", takenDay: "" }
+    ];
+    var editing = -1;
+    var editor = document.getElementById("editor");
+    var select = document.getElementById("medication");
+    var timeInput = document.getElementById("time");
+    var cards = document.getElementById("cards");
+    function dayKey() {
+      return new Date().toDateString();
+    }
+    function formatTime(value) {
+      var parts = value.split(":").map(Number);
+      var date = new Date();
+      date.setHours(parts[0], parts[1], 0, 0);
+      return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    }
+    function renderCards() {
+      cards.textContent = "";
+      if (!reminders.length) {
+        var empty = document.createElement("p");
+        empty.className = "sub";
+        empty.textContent = options.length ? "Add a reminder to get started." : "No medication records were returned, or they were unavailable.";
+        cards.appendChild(empty);
+      }
+      reminders.forEach(function (item, index) {
+        var card = document.createElement("article");
+        card.className = "card";
+        var top = document.createElement("div");
+        top.className = "card-top";
+        var time = document.createElement("span");
+        time.className = "time";
+        time.textContent = formatTime(item.time);
+        var icon = document.createElement("span");
+        icon.className = "pill-icon";
+        icon.setAttribute("aria-hidden", "true");
+        var capsule = document.createElement("span");
+        capsule.className = "capsule";
+        icon.appendChild(capsule);
+        top.append(time, icon);
+        var title = document.createElement("h2");
+        title.textContent = item.name;
+        var actions = document.createElement("div");
+        actions.className = "card-actions";
+        var edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "edit";
+        edit.textContent = "Edit time";
+        edit.addEventListener("click", function () { openEditor(index); });
+        var taken = document.createElement("button");
+        taken.type = "button";
+        var isTaken = item.takenDay === dayKey();
+        taken.textContent = isTaken ? "✓ Taken" : "Mark as taken";
+        taken.setAttribute("aria-pressed", String(isTaken));
+        taken.addEventListener("click", function () {
+          item.takenDay = item.takenDay === dayKey() ? "" : dayKey();
+          renderCards();
+        });
+        actions.append(edit, taken);
+        card.append(top, title, actions);
+        cards.appendChild(card);
       });
     }
-
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
-    }
-
-    function showSummary(data) {
-      document.getElementById("signed-out").hidden = true;
-      document.getElementById("record").hidden = false;
-      var patient = data.patient;
-      document.getElementById("identity").textContent = [
-        formatName(patient),
-        patient.gender || "gender not recorded",
-        patient.birthDate || "birth date not recorded",
-        formatAge(patient.birthDate)
-      ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
-      addReminderMedications(data.medications);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
-      fillList("results", data.results, resultLine);
-    }
-
-    // One reminder can be set at a time in this open page.
-    var reminder = { time: "", name: "", takenDay: "", notifiedDay: "" };
-    var reminderStatus = document.getElementById("reminder-status");
-    var medicationSelect = document.getElementById("reminder-med");
-
-    function addReminderMedications(items) {
-      while (medicationSelect.options.length > 1) medicationSelect.remove(1);
-      items.forEach(function (item, index) {
+    function openEditor(index) {
+      editing = index;
+      select.textContent = "";
+      options.forEach(function (name) {
         var option = document.createElement("option");
-        option.value = String(index);
-        option.textContent = medicationName(item);
-        medicationSelect.appendChild(option);
+        option.value = name;
+        option.textContent = name;
+        select.appendChild(option);
       });
+      if (index >= 0) select.value = reminders[index].name;
+      select.disabled = index >= 0;
+      timeInput.value = index >= 0 ? reminders[index].time : "";
+      document.getElementById("editor-title").textContent = index >= 0 ? "Edit reminder time" : "Add a reminder";
+      editor.showModal();
     }
-
-    document.getElementById("set-reminder").addEventListener("click", function () {
-      var time = document.getElementById("reminder-time").value;
-      if (!time) {
-        reminderStatus.textContent = "Choose a time first.";
-        return;
-      }
-      reminder.time = time;
-      reminder.name = medicationSelect.options[medicationSelect.selectedIndex].textContent;
-      reminder.takenDay = "";
-      reminder.notifiedDay = "";
-      reminderStatus.textContent = reminder.name + " · Pending · Reminder at " + time;
-      checkReminder();
-    });
-
-    document.getElementById("mark-taken").addEventListener("click", function () {
-      var name = reminder.name || medicationSelect.options[medicationSelect.selectedIndex].textContent;
-      reminder.takenDay = localDay(new Date());
-      reminderStatus.textContent = name + " · Taken";
-    });
-
-    function localDay(date) {
-      return date.getFullYear() + "-" + (date.getMonth() + 1) + "-" + date.getDate();
-    }
-
-    function checkReminder() {
-      if (!reminder.time) return;
-      var now = new Date();
-      var day = localDay(now);
-      var time = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
-      if (reminder.takenDay && reminder.takenDay !== day) {
-        reminder.takenDay = "";
-        reminderStatus.textContent = reminder.name + " · Pending · Reminder at " + reminder.time;
-      }
-      if (reminder.time === time && reminder.takenDay !== day && reminder.notifiedDay !== day) {
-        reminder.notifiedDay = day;
-        reminderStatus.textContent = reminder.name + " · Reminder time · Pending";
-      }
-    }
-
-    setInterval(checkReminder, 15000);
-
-    function fillList(id, items, label) {
-      var list = document.getElementById(id);
-      list.textContent = "";
-      if (!items.length) {
-        var empty = document.createElement("li");
-        empty.textContent = "None recorded";
-        list.appendChild(empty);
-        return;
-      }
-      items.forEach(function (item) {
-        var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
-        list.appendChild(li);
-      });
-    }
-
-    // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
-    // then put that short manifest URL in the link. Spec:
-    // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
-    async function createHealthLink(data) {
-      var status = document.getElementById("share-status");
-      status.textContent = "Encrypting the summary…";
-      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
-      var bundle = ipsBundle(data);
-      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
-      var key = base64url(keyBytes);
-      var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
-        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
-        .encrypt(keyBytes);
-
-      status.textContent = "Hosting the encrypted file…";
-      var created = await fetch("https://api.vaxx.link/api/shl", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}"
-      });
-      if (!created.ok) throw new Error("Could not create a health link (" + created.status + ").");
-      var shl = await created.json();
-      var uploaded = await fetch("https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file", {
-        method: "POST",
-        headers: {
-          "content-type": "application/fhir+json",
-          authorization: "Bearer " + shl.managementToken
-        },
-        body: token
-      });
-      if (!uploaded.ok) throw new Error("Could not host the encrypted summary (" + uploaded.status + ").");
-
-      var payload = {
-        url: "https://api.vaxx.link/api/shl/" + shl.id,
-        key: key,
-        label: "International Patient Summary"
-      };
-      var shlink = "shlink:/" + base64url(JSON.stringify(payload));
-      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
-
-      var box = document.getElementById("share-link");
-      box.hidden = false;
-      box.value = viewer;
-      await drawQr(viewer);
-      status.textContent = "Scan this code, or copy the link.";
-    }
-
-    function drawQr(text) {
-      var holder = document.getElementById("qr");
-      holder.style.display = "block";
-      holder.textContent = "";
-      new QRCode(holder, {
-        text: text,
-        width: 240,
-        height: 240,
-        correctLevel: QRCode.CorrectLevel.L
-      });
-    }
-
-    function ipsBundle(data) {
-      var patient = data.patient;
-      var entries = [entry(patient)];
-      var problems = data.problems.map(entry);
-      var allergies = data.allergies.map(entry);
-      var medications = data.medications.map(entry);
-      var immunizations = data.immunizations.map(entry);
-      var results = data.results.map(entry);
-      entries = entries.concat(problems, allergies, medications, immunizations, results);
-
-      var composition = {
-        resourceType: "Composition",
-        status: "final",
-        type: loinc("60591-5", "Patient summary Document"),
-        subject: { reference: "urn:uuid:" + patient.id },
-        date: new Date().toISOString(),
-        title: "International Patient Summary",
-        author: [{ display: "SMART Patient App" }],
-        section: [
-          section("Problems", "11450-4", problems),
-          section("Allergies and intolerances", "48765-2", allergies),
-          section("Medications", "10160-0", medications),
-          section("Immunizations", "11369-6", immunizations),
-          section("Results", "30954-2", results)
-        ]
-      };
-      entries.unshift(entry(composition));
-
-      return {
-        resourceType: "Bundle",
-        type: "document",
-        timestamp: new Date().toISOString(),
-        entry: entries
-      };
-    }
-
-    function entry(resource) {
-      if (!resource.id) resource.id = crypto.randomUUID();
-      return { fullUrl: "urn:uuid:" + resource.id, resource: resource };
-    }
-
-    function section(title, code, entries) {
-      var section = { title: title, code: loinc(code, title) };
-      if (entries.length) {
-        section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
+    document.getElementById("add-reminder").addEventListener("click", function () { openEditor(-1); });
+    document.getElementById("cancel").addEventListener("click", function () { editor.close(); });
+    document.getElementById("reminder-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!select.value || !timeInput.value) return;
+      if (editing >= 0) {
+        reminders[editing].time = timeInput.value;
       } else {
-        section.emptyReason = { text: "No information available" };
+        reminders.push({ name: select.value, time: timeInput.value, takenDay: "" });
       }
-      return section;
-    }
+      editor.close();
+      renderCards();
+    });
+    renderCards();
 
-    function loinc(code, display) {
-      return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
-    }
-
-    function codeText(codeable) {
-      if (!codeable) return "";
-      if (codeable.text) return codeable.text;
-      var coding = (codeable.coding || [])[0];
-      return (coding && (coding.display || coding.code)) || "";
-    }
-
+    // The starter client supplies the selected demo patient.
+    FHIR.oauth2.ready().then(function (client) {
+      return client.request("MedicationRequest?patient=" + encodeURIComponent(client.patient.id) + "&_count=20");
+    }).then(function (bundle) {
+      var items = ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+      options = items.map(medicationName).filter(function (name, index, all) { return all.indexOf(name) === index; });
+      reminders = [];
+      document.getElementById("intro-note").textContent = "Demo patient medications. Add a reminder to choose a daily time.";
+      document.getElementById("launch-link").hidden = true;
+      document.getElementById("add-reminder").disabled = !options.length;
+      renderCards();
+    }).catch(function () {
+      document.getElementById("intro-note").textContent = "Showing sample reminders. Sign in to view medications from the demo record.";
+    });
     function medicationName(resource) {
-      return codeText(resource.medicationCodeableConcept)
-        || (resource.medicationReference && resource.medicationReference.display)
-        || "Medication";
+      var concept = resource.medicationCodeableConcept;
+      var coding = concept && (concept.coding || [])[0];
+      return (concept && concept.text) || (coding && (coding.display || coding.code)) ||
+        (resource.medicationReference && resource.medicationReference.display) || "Medication name unavailable";
     }
-
-    function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
-      var quantity = resource.valueQuantity;
-      if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
-      }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
-    }
-
-    function formatName(patient) {
-      var names = Array.isArray(patient.name) ? patient.name : [];
-      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
-      if (!name) return "Name not recorded";
-      if (name.text) return name.text;
-      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
-      return (given + " " + (name.family || "")).trim() || "Name not recorded";
-    }
-
-    function formatAge(birthDate) {
-      if (!birthDate) return "age not recorded";
-      var parts = birthDate.split("-");
-      var year = Number(parts[0]);
-      var month = Number(parts[1] || 1) - 1;
-      var day = Number(parts[2] || 1);
-      var today = new Date();
-      var age = today.getFullYear() - year;
-      if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
-      return age + " years";
-    }
-
-    function base64url(value) {
-      var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
-      var binary = "";
-      bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
-      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-    }
-
-    function showError(error) {
-      var node = document.getElementById("error");
-      node.hidden = false;
-      node.textContent = (error && error.message) || String(error);
-    }
+    // Show a due reminder on the card while the page is open.
+    var lastDay = dayKey();
+    setInterval(function () {
+      var now = new Date();
+      var day = dayKey();
+      var time = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+      if (day !== lastDay) { lastDay = day; renderCards(); }
+      reminders.forEach(function (item, index) {
+        if (item.time === time && item.takenDay !== day && item.dueDay !== day) {
+          item.dueDay = day;
+          var card = cards.children[index];
+          if (card && card.classList.contains("card")) {
+            var notice = document.createElement("p");
+            notice.className = "status";
+            notice.textContent = "Reminder time";
+            card.appendChild(notice);
+          }
+        }
+      });
+    }, 15000);
   </script>
 </body>
 </html>
