@@ -4,9 +4,9 @@ REMND is a simple browser app for viewing demo medications, setting daily remind
 
 ## Launch instructions
 
-1. Open [REMND](https://eliseosotelo.github.io/REMND/). Sample reminder cards are visible immediately.
-2. For the patient-record demonstration, select **Sign in** to open the REMND welcome screen. Select **Continue to sign in** to open the existing launch page. Use the [SMART Health IT sandbox](https://launch.smarthealthit.org/) with a synthetic patient when prompted.
-3. On returning to REMND, select **Add a reminder**. Choose a medication and a daily time, then select **Save reminder**.
+1. Open [REMND](https://eliseosotelo.github.io/REMND/). The welcome screen appears first.
+2. Select **Continue to sign in** and use the starter's standalone launch with the [SMART Health IT sandbox](https://launch.smarthealthit.org/). Choose a synthetic patient when prompted.
+3. When the demo medication data loads, the reminder dashboard appears. Select **Add a reminder**, choose a medication and a daily time, then select **Save reminder**.
 4. Use **Edit time** to change a time or **Mark as taken** to update the card.
 
 The published launch has not yet been verified end to end. A successful patient launch should make the patient's returned medication names available in the reminder editor. If none are available, the page displays a message.
@@ -17,7 +17,7 @@ REMND helps a patient track a daily medication reminder. The starter displayed a
 
 ## Requirement 2: FHIR data retrieval and use
 
-The page uses the starter's patient context to request MedicationRequest records for the selected patient. In `index.html`, the returned medication names populate the reminder editor. Sample cards shown before sign-in are fictional examples and are labelled as samples.
+The page uses the starter's patient context to request MedicationRequest records for the selected patient. In `index.html`, the returned medication names populate the reminder editor. The welcome screen appears before the dashboard. The separate `signin.html` welcome page remains available from the repository.
 
 ## Requirement 3: SMART workflow and settings
 
