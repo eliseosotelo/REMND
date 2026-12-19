@@ -83,7 +83,7 @@
       <div class="intro">
         <p class="eyebrow" id="today"></p>
         <h1>Your medicines for <span>today</span></h1>
-        <p class="sub" id="intro-note">Showing sample reminders. Sign in to view medications from the demo record.</p>
+        <p class="sub" id="intro-note">Add a reminder for a medication in your demo record.</p>
       </div>
       <div class="cards" id="cards" aria-live="polite"></div>
       <button class="add" id="add-reminder" type="button">＋ Add a reminder</button>
@@ -105,12 +105,8 @@
   <script>
     var today = new Date();
     document.getElementById("today").textContent = today.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
-    var options = ["Demo medication A", "Demo medication B", "Demo medication C"];
-    var reminders = [
-      { name: options[0], time: "08:35", takenDay: "" },
-      { name: options[1], time: "13:45", takenDay: "" },
-      { name: options[2], time: "21:00", takenDay: "" }
-    ];
+    var options = [];
+    var reminders = [];
     var editing = -1;
     var editor = document.getElementById("editor");
     var select = document.getElementById("medication");
