@@ -185,10 +185,16 @@
       item.status = status;
       render();
     }
+    function orderedReminders() {
+      return reminders.map(function (item, index) { return { item: item, index: index }; }).sort(function (a, b) {
+        return (a.item.time || "99:99").localeCompare(b.item.time || "99:99") || a.index - b.index;
+      });
+    }
     function renderCards() {
       cards.textContent = "";
       if (!reminders.length) cards.appendChild(element("p", "sub", "No medication records were returned, or they were unavailable."));
-      reminders.forEach(function (item, index) {
+      orderedReminders().forEach(function (entry) {
+        var item = entry.item, index = entry.index;
         var card = element("article", "card");
         var top = element("div", "card-top");
         top.appendChild(element("span", "time", formatTime(item.time)));
@@ -222,7 +228,8 @@
     function renderSchedule() {
       var list = byId("schedule-list");
       list.textContent = "";
-      reminders.forEach(function (item, index) {
+      orderedReminders().forEach(function (entry) {
+        var item = entry.item, index = entry.index;
         var row = element("div", "schedule-row");
         var label = element("div");
         label.append(element("strong", "", item.name), element("p", "sub", formatTime(item.time)));
@@ -303,7 +310,7 @@
       reminders.forEach(function (item, index) {
         if (item.time === time && !currentStatus(item) && item.dueDay !== day) {
           item.dueDay = day;
-          var card = cards.children[index];
+          var card = cards.children[orderedReminders().findIndex(function (entry) { return entry.index === index; })];
           if (card && card.classList.contains("card")) card.appendChild(element("p", "status", "Reminder time"));
         }
       });
