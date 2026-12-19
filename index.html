@@ -126,7 +126,7 @@
       if (!reminders.length) {
         var empty = document.createElement("p");
         empty.className = "sub";
-        empty.textContent = options.length ? "Add a reminder to get started." : "No medication records were returned, or they were unavailable.";
+        empty.textContent = "No medication records were returned, or they were unavailable.";
         cards.appendChild(empty);
       }
       reminders.forEach(function (item, index) {
@@ -136,7 +136,7 @@
         top.className = "card-top";
         var time = document.createElement("span");
         time.className = "time";
-        time.textContent = formatTime(item.time);
+        time.textContent = item.time ? formatTime(item.time) : "No time set";
         var icon = document.createElement("span");
         icon.className = "pill-icon";
         icon.setAttribute("aria-hidden", "true");
@@ -151,7 +151,7 @@
         var edit = document.createElement("button");
         edit.type = "button";
         edit.className = "edit";
-        edit.textContent = "Edit time";
+        edit.textContent = item.time ? "Edit time" : "Set time";
         edit.addEventListener("click", function () { openEditor(index); });
         var taken = document.createElement("button");
         taken.type = "button";
@@ -203,8 +203,8 @@
     }).then(function (bundle) {
       var items = ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
       options = items.map(medicationName).filter(function (name, index, all) { return all.indexOf(name) === index; });
-      reminders = [];
-      document.getElementById("intro-note").textContent = "Demo patient medications. Add a reminder to choose a daily time.";
+      reminders = options.map(function (name) { return { name: name, time: "", takenDay: "" }; });
+      document.getElementById("intro-note").textContent = "Your demo medication list. Set a daily time on each card." ;
       document.getElementById("launch-link").hidden = true;
       document.getElementById("welcome-screen").hidden = true;
       document.getElementById("dashboard").hidden = false;
