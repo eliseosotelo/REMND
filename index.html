@@ -58,6 +58,14 @@
       .app { width: 100%; margin: 0; border-radius: 0; min-height: 100dvh; display: flex; flex-direction: column; }
       .content { flex: 1; padding: 1.35rem 1.15rem; }
     }
+    .dashboard-content { flex: 1; padding-bottom: 1.2rem; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; background: #d1efdf; padding: .55rem; }
+    .tabs button { border: 0; border-radius: 12px; background: transparent; color: #345e4f; padding: .7rem .2rem; font-weight: 700; }
+    .tabs button[aria-selected="true"] { background: #087b66; color: white; }
+    .panel h2 { font-size: 1.1rem; }
+    .schedule-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .8rem 0; border-bottom: 1px solid #c8dfd3; }
+    .schedule-row button { border: 1px solid #a9cbbc; background: white; color: #176a57; padding: .55rem .7rem; border-radius: 10px; }
+    .summary-line { padding: .6rem 0; border-bottom: 1px solid #c8dfd3; }
   </style>
 </head>
 <body>
@@ -75,21 +83,35 @@
     <div class="bottom" aria-hidden="true"></div>
   </main>
   <main class="app" id="dashboard" hidden>
-    <div class="content">
+    <div class="content dashboard-content">
       <header>
         <div class="brand"><span class="logo" aria-hidden="true"><span class="capsule"></span></span> REMND</div>
-        <a class="launch" id="launch-link" href="./signin.html">Sign in</a>
       </header>
-      <div class="intro">
-        <p class="eyebrow" id="today"></p>
-        <h1>Your medicines for <span>today</span></h1>
-        <p class="sub" id="intro-note">Add a reminder for a medication in your demo record.</p>
-      </div>
-      <div class="cards" id="cards" aria-live="polite"></div>
-      <button class="add" id="add-reminder" type="button">＋ Add a reminder</button>
-      <p class="note">Reminders appear on this page while it is open. Settings reset when you reload.</p>
+      <section class="panel" id="panel-today" role="tabpanel" aria-labelledby="tab-today">
+        <div class="intro">
+          <p class="eyebrow" id="today"></p>
+          <h1>Your medicines for <span>today</span></h1>
+          <p class="sub">Your demo medication list.</p>
+        </div>
+        <div class="cards" id="cards"></div>
+      </section>
+      <section class="panel" id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden>
+        <div class="intro"><p class="eyebrow">Daily schedule</p><h1>Reminder <span>times</span></h1></div>
+        <div id="schedule-list"></div>
+        <button class="add" id="add-reminder" type="button">＋ Add a reminder</button>
+      </section>
+      <section class="panel" id="panel-summary" role="tabpanel" aria-labelledby="tab-summary" hidden>
+        <div class="intro"><p class="eyebrow">Patient overview</p><h1>Health <span>summary</span></h1></div>
+        <h2>Medications</h2>
+        <div id="summary-list"></div>
+      </section>
+      <p class="note">Reminders appear while this page is open. Settings reset when you reload.</p>
     </div>
-    <div class="bottom" aria-hidden="true"></div>
+    <nav class="tabs" role="tablist" aria-label="REMND sections">
+      <button type="button" role="tab" id="tab-today" aria-controls="panel-today" aria-selected="true">Today</button>
+      <button type="button" role="tab" id="tab-schedule" aria-controls="panel-schedule" aria-selected="false">Schedule</button>
+      <button type="button" role="tab" id="tab-summary" aria-controls="panel-summary" aria-selected="false">Summary</button>
+    </nav>
   </main>
   <dialog id="editor">
     <form id="reminder-form">
@@ -103,115 +125,112 @@
     </form>
   </dialog>
   <script>
-    var today = new Date();
-    document.getElementById("today").textContent = today.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    var byId = function (id) { return document.getElementById(id); };
+    var tabs = ["today", "schedule", "summary"];
     var options = [];
     var reminders = [];
     var editing = -1;
-    var editor = document.getElementById("editor");
-    var select = document.getElementById("medication");
-    var timeInput = document.getElementById("time");
-    var cards = document.getElementById("cards");
-    function dayKey() {
-      return new Date().toDateString();
-    }
+    var editor = byId("editor");
+    var select = byId("medication");
+    var timeInput = byId("time");
+    var cards = byId("cards");
+    function dayKey() { return new Date().toDateString(); }
     function formatTime(value) {
+      if (!value) return "No time set";
       var parts = value.split(":").map(Number);
       var date = new Date();
       date.setHours(parts[0], parts[1], 0, 0);
       return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     }
+    function element(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+    function button(label, action, className) {
+      var node = element("button", className, label);
+      node.type = "button";
+      node.addEventListener("click", action);
+      return node;
+    }
+    function showTab(tab) {
+      tabs.forEach(function (name) {
+        byId("panel-" + name).hidden = name !== tab;
+        byId("tab-" + name).setAttribute("aria-selected", String(name === tab));
+      });
+    }
+    tabs.forEach(function (tab) {
+      byId("tab-" + tab).addEventListener("click", function () { showTab(tab); });
+    });
+    function currentStatus(item) { return item.day === dayKey() ? item.status : ""; }
+    function setStatus(item, status) {
+      item.day = dayKey();
+      item.status = status;
+      render();
+    }
     function renderCards() {
       cards.textContent = "";
-      if (!reminders.length) {
-        var empty = document.createElement("p");
-        empty.className = "sub";
-        empty.textContent = "No medication records were returned, or they were unavailable.";
-        cards.appendChild(empty);
-      }
+      if (!reminders.length) cards.appendChild(element("p", "sub", "No medication records were returned, or they were unavailable."));
       reminders.forEach(function (item, index) {
-        var card = document.createElement("article");
-        card.className = "card";
-        var top = document.createElement("div");
-        top.className = "card-top";
-        var time = document.createElement("span");
-        time.className = "time";
-        time.textContent = item.time ? formatTime(item.time) : "No time set";
-        var icon = document.createElement("span");
-        icon.className = "pill-icon";
+        var card = element("article", "card");
+        var top = element("div", "card-top");
+        top.appendChild(element("span", "time", formatTime(item.time)));
+        var icon = element("span", "pill-icon");
         icon.setAttribute("aria-hidden", "true");
-        var capsule = document.createElement("span");
-        capsule.className = "capsule";
-        icon.appendChild(capsule);
-        top.append(time, icon);
-        var title = document.createElement("h2");
-        title.textContent = item.name;
-        var actions = document.createElement("div");
-        actions.className = "card-actions";
-        var edit = document.createElement("button");
-        edit.type = "button";
-        edit.className = "edit";
-        edit.textContent = item.time ? "Edit time" : "Set time";
-        edit.addEventListener("click", function () { openEditor(index); });
-        var taken = document.createElement("button");
-        taken.type = "button";
-        var isTaken = item.takenDay === dayKey();
-        taken.textContent = isTaken ? "✓ Taken" : "Mark as taken";
-        taken.setAttribute("aria-pressed", String(isTaken));
-        taken.addEventListener("click", function () {
-          item.takenDay = item.takenDay === dayKey() ? "" : dayKey();
-          renderCards();
-        });
-        actions.append(edit, taken);
-        card.append(top, title, actions);
+        icon.appendChild(element("span", "capsule"));
+        top.appendChild(icon);
+        card.append(top, element("h2", "", item.name));
+        var actions = element("div", "card-actions");
+        actions.appendChild(button(item.time ? "Edit time" : "Set time", function () { openEditor(index); }, "edit"));
+        var taken = currentStatus(item) === "taken";
+        var toggle = button(taken ? "✓ Taken" : "Mark as taken", function () { setStatus(item, taken ? "" : "taken"); });
+        toggle.setAttribute("aria-pressed", String(taken));
+        actions.appendChild(toggle);
+        card.appendChild(actions);
         cards.appendChild(card);
       });
     }
+    function renderSchedule() {
+      var list = byId("schedule-list");
+      list.textContent = "";
+      reminders.forEach(function (item, index) {
+        var row = element("div", "schedule-row");
+        var label = element("div");
+        label.append(element("strong", "", item.name), element("p", "sub", formatTime(item.time)));
+        row.append(label, button(item.time ? "Edit time" : "Set time", function () { openEditor(index); }));
+        list.appendChild(row);
+      });
+    }
+    function renderSummary() {
+      var list = byId("summary-list");
+      list.textContent = "";
+      options.forEach(function (name) { list.appendChild(element("div", "summary-line", name)); });
+    }
+    function render() { renderCards(); renderSchedule(); renderSummary(); }
     function openEditor(index) {
       editing = index;
       select.textContent = "";
       options.forEach(function (name) {
-        var option = document.createElement("option");
+        var option = element("option", "", name);
         option.value = name;
-        option.textContent = name;
         select.appendChild(option);
       });
       if (index >= 0) select.value = reminders[index].name;
       select.disabled = index >= 0;
       timeInput.value = index >= 0 ? reminders[index].time : "";
-      document.getElementById("editor-title").textContent = index >= 0 ? "Edit reminder time" : "Add a reminder";
+      byId("editor-title").textContent = index >= 0 ? "Edit reminder time" : "Add a reminder";
       editor.showModal();
     }
-    document.getElementById("add-reminder").addEventListener("click", function () { openEditor(-1); });
-    document.getElementById("cancel").addEventListener("click", function () { editor.close(); });
-    document.getElementById("reminder-form").addEventListener("submit", function (event) {
+    byId("add-reminder").addEventListener("click", function () { openEditor(-1); });
+    byId("cancel").addEventListener("click", function () { editor.close(); });
+    byId("reminder-form").addEventListener("submit", function (event) {
       event.preventDefault();
       if (!select.value || !timeInput.value) return;
-      if (editing >= 0) {
-        reminders[editing].time = timeInput.value;
-      } else {
-        reminders.push({ name: select.value, time: timeInput.value, takenDay: "" });
-      }
+      if (editing >= 0) reminders[editing].time = timeInput.value;
+      else reminders.push({ name: select.value, time: timeInput.value, status: "", day: "" });
       editor.close();
-      renderCards();
-    });
-    renderCards();
-
-    // The starter client supplies the selected demo patient.
-    FHIR.oauth2.ready().then(function (client) {
-      return client.request("MedicationRequest?patient=" + encodeURIComponent(client.patient.id) + "&_count=20");
-    }).then(function (bundle) {
-      var items = ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-      options = items.map(medicationName).filter(function (name, index, all) { return all.indexOf(name) === index; });
-      reminders = options.map(function (name) { return { name: name, time: "", takenDay: "" }; });
-      document.getElementById("intro-note").textContent = "Your demo medication list. Set a daily time on each card." ;
-      document.getElementById("launch-link").hidden = true;
-      document.getElementById("welcome-screen").hidden = true;
-      document.getElementById("dashboard").hidden = false;
-      document.getElementById("add-reminder").disabled = !options.length;
-      renderCards();
-    }).catch(function () {
-      document.getElementById("intro-note").textContent = "Showing sample reminders. Sign in to view medications from the demo record.";
+      render();
     });
     function medicationName(resource) {
       var concept = resource.medicationCodeableConcept;
@@ -219,23 +238,30 @@
       return (concept && concept.text) || (coding && (coding.display || coding.code)) ||
         (resource.medicationReference && resource.medicationReference.display) || "Medication name unavailable";
     }
-    // Show a due reminder on the card while the page is open.
+    byId("today").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    // The starter client supplies the selected demo patient.
+    FHIR.oauth2.ready().then(function (client) {
+      return client.request("MedicationRequest?patient=" + encodeURIComponent(client.patient.id) + "&_count=20");
+    }).then(function (bundle) {
+      var items = ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+      options = items.map(medicationName).filter(function (name, index, all) { return all.indexOf(name) === index; });
+      reminders = options.map(function (name) { return { name: name, time: "", status: "", day: "" }; });
+      byId("welcome-screen").hidden = true;
+      byId("dashboard").hidden = false;
+      byId("add-reminder").disabled = !options.length;
+      render();
+    }).catch(function () {});
     var lastDay = dayKey();
     setInterval(function () {
       var now = new Date();
       var day = dayKey();
       var time = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
-      if (day !== lastDay) { lastDay = day; renderCards(); }
+      if (day !== lastDay) { lastDay = day; render(); }
       reminders.forEach(function (item, index) {
-        if (item.time === time && item.takenDay !== day && item.dueDay !== day) {
+        if (item.time === time && !currentStatus(item) && item.dueDay !== day) {
           item.dueDay = day;
           var card = cards.children[index];
-          if (card && card.classList.contains("card")) {
-            var notice = document.createElement("p");
-            notice.className = "status";
-            notice.textContent = "Reminder time";
-            card.appendChild(notice);
-          }
+          if (card && card.classList.contains("card")) card.appendChild(element("p", "status", "Reminder time"));
         }
       });
     }, 15000);
