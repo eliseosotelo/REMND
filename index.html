@@ -65,6 +65,10 @@
     .card-actions button[aria-pressed="true"] { background: #d3efdf; border-radius: 10px; }
     .card-actions .not-taken { color: #a02c23; }
     .card-actions .taken { color: #087b55; }
+    .progress-box { background: #e2f3e8; padding: 1rem; border-radius: 16px; margin-bottom: 1rem; }
+    .progress-label { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; font-size: .9rem; }
+    .progress-track { background: #c6e2d2; height: 9px; border-radius: 10px; overflow: hidden; margin-top: .55rem; }
+    #progress-fill { height: 100%; background: #087b66; border-radius: 10px; }
     .panel h2 { font-size: 1.1rem; }
     .schedule-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .8rem 0; border-bottom: 1px solid #c8dfd3; }
     .schedule-row button { border: 1px solid #a9cbbc; background: white; color: #176a57; padding: .55rem .7rem; border-radius: 10px; }
@@ -95,6 +99,10 @@
           <p class="eyebrow" id="today"></p>
           <h1>Your medicines for <span>today</span></h1>
           <p class="sub">Your demo medication list.</p>
+        </div>
+        <div class="progress-box" aria-live="polite">
+          <div class="progress-label"><strong>Daily progress</strong><span id="progress-label"></span></div>
+          <div class="progress-track" id="progress-track" role="progressbar" aria-label="Taken reminders" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-fill"></div></div>
         </div>
         <div class="cards" id="cards"></div>
       </section>
@@ -224,7 +232,15 @@
       list.textContent = "";
       options.forEach(function (name) { list.appendChild(element("div", "summary-line", name)); });
     }
-    function render() { renderCards(); renderSchedule(); renderSummary(); }
+    function renderProgress() {
+      var tracked = reminders.filter(function (item) { return item.time || currentStatus(item); });
+      var taken = tracked.filter(function (item) { return currentStatus(item) === "taken"; }).length;
+      var percent = tracked.length ? Math.round(100 * taken / tracked.length) : 0;
+      byId("progress-label").textContent = taken + " of " + tracked.length + " taken";
+      byId("progress-fill").style.width = percent + "%";
+      byId("progress-track").setAttribute("aria-valuenow", String(percent));
+    }
+    function render() { renderCards(); renderSchedule(); renderSummary(); renderProgress(); }
     function openEditor(index) {
       editing = index;
       select.textContent = "";
