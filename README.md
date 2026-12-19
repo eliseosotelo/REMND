@@ -6,9 +6,9 @@ REMND is a beginner-friendly patient demo. It shows medications from a synthetic
 
 The project is intended for GitHub Pages. The expected starting URL is [launch.html](https://eliseosotelo.github.io/REMND/launch.html). The published site and launch have not yet been verified end to end.
 
-1. Open the starting URL in a browser.
+1. Open [REMND](https://eliseosotelo.github.io/REMND/) in a browser. The Daily reminder controls are visible on the home page.
 2. Use the starter app's standalone patient launch with the [SMART Health IT sandbox](https://launch.smarthealthit.org/). Choose a synthetic patient when prompted.
-3. After returning to REMND, find **Medications**.
+3. After returning to REMND, choose a medication from the Daily reminder menu. The general demo reminder is also available without signing in.
 4. Choose a daily time and select **Set reminder**. Keep the page open.
 5. Select **Mark as taken** to change the status to Taken.
 
@@ -16,11 +16,11 @@ A successful launch shows the demo patient's information and medication cards. I
 
 ## Requirement 1: Working app and purpose
 
-REMND helps a patient keep track of a daily medication reminder in a simple browser page. The starter showed a patient summary. The new medication cards add a time picker, a reminder status, and a Taken button. The other summary sections remain available.
+REMND helps a patient keep track of a daily medication reminder in a simple browser page. The starter showed a patient summary. The new Daily reminder panel adds a medication menu, a time picker, a reminder status, and a Taken button. The other summary sections remain available.
 
 ## Requirement 2: FHIR data retrieval and use
 
-The starter requests a Patient and searches MedicationRequest, Condition, AllergyIntolerance, Immunization, and Observation records for the selected patient. In `index.html`, `loadSummary` gathers the results and `showSummary` displays them. `showMedicationReminders` creates a card for each returned medication request.
+The starter requests a Patient and searches MedicationRequest, Condition, AllergyIntolerance, Immunization, and Observation records for the selected patient. In `index.html`, `loadSummary` gathers the results and `showSummary` displays them. `addReminderMedications` adds returned medication names to the reminder menu. The reminder panel also offers a general demo option before sign-in.
 
 ## Requirement 3: SMART workflow and settings
 
@@ -28,7 +28,7 @@ The existing `launch.html` and the SMART client in `index.html` provide the star
 
 ## Requirement 4: Understandable information
 
-Each card shows a medication name, reminder time and status. A missing medication list displays an unavailable-or-empty message. The starter's other sections may show “None recorded” when a search returns no items or fails, so that message does not establish that the patient has no such records.
+The reminder panel shows the selected medication, reminder time and status. A missing medication list displays an unavailable-or-empty message. The starter's other sections may show “None recorded” when a search returns no items or fails, so that message does not establish that the patient has no such records.
 
 ## Requirement 5: Responsible development
 
