@@ -6,8 +6,8 @@ REMND is a simple browser app for viewing demo medications, setting daily remind
 
 1. Open [REMND](https://eliseosotelo.github.io/REMND/). The welcome screen appears first.
 2. Select **Continue to sign in** and use the starter's standalone launch with the [SMART Health IT sandbox](https://launch.smarthealthit.org/). Choose a synthetic patient when prompted.
-3. When the demo medication data loads, the reminder dashboard appears. Select **Add a reminder**, choose a medication and a daily time, then select **Save reminder**.
-4. Use **Edit time** to change a time or **Mark as taken** to update the card.
+3. When the demo medication data loads, the reminder dashboard appears. Medication cards appear automatically. Select **Set time** on a card, choose a daily time, then select **Save reminder**.
+4. Use **Edit time** to change a time or **Mark as taken** to update the card. **Add a reminder** creates an additional time slot.
 
 The published launch has not yet been verified end to end. A successful patient launch should make the patient's returned medication names available in the reminder editor. If none are available, the page displays a message.
 
