@@ -168,6 +168,8 @@
     });
     function currentStatus(item) { return item.day === dayKey() ? item.status : ""; }
     function setStatus(item, status) {
+      if (currentStatus(item) === status) return;
+      item.previousStatus = currentStatus(item);
       item.day = dayKey();
       item.status = status;
       render();
@@ -194,6 +196,14 @@
           actions.appendChild(control);
         });
         card.appendChild(actions);
+        if (currentStatus(item)) {
+          card.appendChild(button("Undo " + (currentStatus(item) === "taken" ? "Taken" : "Not taken"), function () {
+            item.status = item.previousStatus || "";
+            item.previousStatus = "";
+            item.day = dayKey();
+            render();
+          }, "edit"));
+        }
         card.appendChild(button(item.time ? "Edit time" : "Set time", function () { openEditor(index); }, "edit"));
         cards.appendChild(card);
       });
