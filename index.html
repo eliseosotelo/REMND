@@ -15,6 +15,11 @@
     [hidden] { display: none !important; }
     .app { width: min(100% - 2rem, 510px); margin: 2rem auto; background: #fbfdfb; border-radius: 28px; overflow: hidden; box-shadow: 0 14px 38px #24574b24; }
     .content { padding: 1.7rem 1.6rem 1.5rem; }
+    .welcome-card { margin: 2rem 0 1.4rem; padding: 1.5rem; border-radius: 20px; background: #d7f3e8; }
+    .welcome-card .logo { width: 50px; height: 50px; margin-bottom: 1rem; background: #fbfdfb; }
+    .welcome-card p { color: #526c64; line-height: 1.5; margin-bottom: 0; }
+    .continue { display: block; background: #078a70; color: white; padding: .9rem 1rem; text-align: center; text-decoration: none; border-radius: 15px; font-weight: 700; }
+    .welcome-note { color: #526c64; font-size: .8rem; text-align: center; margin: 1rem 0 0; }
     header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
     .brand { display: flex; align-items: center; gap: .6rem; font-weight: 750; letter-spacing: .07em; color: #087b66; }
     .logo { width: 36px; height: 36px; border-radius: 12px; background: #d6f3e9; display: grid; place-items: center; }
@@ -56,7 +61,20 @@
   </style>
 </head>
 <body>
-  <main class="app">
+  <main class="app" id="welcome-screen">
+    <div class="content">
+      <div class="brand"><span class="logo" aria-hidden="true"><span class="capsule"></span></span> REMND</div>
+      <section class="welcome-card">
+        <div class="logo" aria-hidden="true"><span class="capsule"></span></div>
+        <h1>Welcome to <span>REMND</span></h1>
+        <p>Sign in to view your demo medications and set daily reminders.</p>
+      </section>
+      <a class="continue" href="./launch.html">Continue to sign in</a>
+      <p class="welcome-note">For this course demo, use a synthetic patient record.</p>
+    </div>
+    <div class="bottom" aria-hidden="true"></div>
+  </main>
+  <main class="app" id="dashboard" hidden>
     <div class="content">
       <header>
         <div class="brand"><span class="logo" aria-hidden="true"><span class="capsule"></span></span> REMND</div>
@@ -192,6 +210,8 @@
       reminders = [];
       document.getElementById("intro-note").textContent = "Demo patient medications. Add a reminder to choose a daily time.";
       document.getElementById("launch-link").hidden = true;
+      document.getElementById("welcome-screen").hidden = true;
+      document.getElementById("dashboard").hidden = false;
       document.getElementById("add-reminder").disabled = !options.length;
       renderCards();
     }).catch(function () {
