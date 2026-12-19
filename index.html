@@ -119,8 +119,12 @@
       </section>
       <section class="panel" id="panel-summary" role="tabpanel" aria-labelledby="tab-summary" hidden>
         <div class="intro"><p class="eyebrow">Patient overview</p><h1>Health <span>summary</span></h1></div>
+        <p class="sub" id="summary-patient">Demo patient</p>
         <h2>Medications</h2>
         <div id="summary-list"></div>
+        <h2>Recorded allergies</h2>
+        <div id="summary-allergies"></div>
+        <p class="sub">This summary is for the selected demo record. It is not a complete clinical assessment.</p>
       </section>
       <p class="note">Reminders appear while this page is open. Settings reset when you reload.</p>
     </div>
@@ -148,6 +152,7 @@
     var reminders = [];
     var medicationRecords = [];
     var allergyRecords = null;
+    var patientDisplay = "Demo patient";
     var editing = -1;
     var editor = byId("editor");
     var select = byId("medication");
@@ -266,9 +271,31 @@
       });
     }
     function renderSummary() {
+      byId("summary-patient").textContent = patientDisplay;
       var list = byId("summary-list");
       list.textContent = "";
-      options.forEach(function (name) { list.appendChild(element("div", "summary-line", name)); });
+      if (!options.length) list.appendChild(element("p", "sub", "No medication records available."));
+      options.forEach(function (name) {
+        var slots = reminders.filter(function (item) { return item.name === name; });
+        var statuses = slots.map(function (item) {
+          var status = currentStatus(item);
+          return formatTime(item.time) + " · " + (status === "taken" ? "Taken" : status === "not-taken" ? "Not taken" : "Pending");
+        });
+        var row = element("div", "summary-line");
+        row.append(element("strong", "", name), element("p", "sub", statuses.join(" / ")));
+        list.appendChild(row);
+      });
+      var allergies = byId("summary-allergies");
+      allergies.textContent = "";
+      if (allergyRecords === null) allergies.appendChild(element("p", "sub", "Allergy records unavailable."));
+      else if (!allergyRecords.length) allergies.appendChild(element("p", "sub", "No allergy records returned."));
+      else allergyRecords.forEach(function (record) {
+        var code = record.code || {};
+        var coding = (code.coding || [])[0] || {};
+        var name = code.text || coding.display || coding.code || "Allergy name unavailable";
+        var status = ((record.clinicalStatus || {}).coding || [])[0] || {};
+        allergies.appendChild(element("div", "summary-line", name + (status.code ? " · " + status.code : "")));
+      });
     }
     function renderProgress() {
       var tracked = reminders.filter(function (item) { return item.time || currentStatus(item); });
@@ -322,9 +349,16 @@
       var patient = encodeURIComponent(client.patient.id);
       return Promise.all([
         client.request("MedicationRequest?patient=" + patient + "&_count=20"),
-        client.request("AllergyIntolerance?patient=" + patient + "&_count=100").catch(function () { return null; })
+        client.request("AllergyIntolerance?patient=" + patient + "&_count=100").catch(function () { return null; }),
+        client.patient.read().catch(function () { return null; })
       ]);
     }).then(function (bundles) {
+      var patientRecord = bundles[2];
+      if (patientRecord) {
+        var names = patientRecord.name || [];
+        var name = names.find(function (n) { return n.use === "official"; }) || names[0] || {};
+        patientDisplay = name.text || ([(name.given || []).join(" "), name.family || ""].join(" ").trim()) || "Patient name unavailable";
+      }
       var bundle = bundles[0];
       var items = ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
       medicationRecords = items;
