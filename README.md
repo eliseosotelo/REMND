@@ -6,7 +6,7 @@ REMND is a mobile-friendly medication reminder demo. It displays a synthetic pat
 
 - **Today** — medication cards, daily progress, the next reminder and large status buttons.
 - **Schedule** — set or edit times and add another reminder slot.
-- **Summary** — view medication and allergy records from the demo patient.
+- **Health Summary** — view patient information and expandable medication, allergy, immunization and procedure sections.
 - **Possible allergy warning** — a red triangle appears for a limited exact coded match.
 - **Demo Preview** — open a fictional allergy warning example without changing patient records.
 - **Undo** — correct an accidental status selection.
@@ -24,14 +24,14 @@ If medication records are empty or unavailable, the page displays a message.
 1. In **Today**, select **Set time** on a card, choose a daily time and select **Save reminder**.
 2. Select **✓ Taken** or **✕ Not taken** to record a status. Use **Undo** to correct a selection.
 3. Open **Schedule** to edit times or add another reminder slot.
-4. Open **Summary** to view the demo patient's medication and allergy records.
+4. Open **Health Summary** to see the patient profile. Expand each section to view its records.
 5. In **Today**, select **Demo Preview** to view the fictional red-triangle example. Select **Exit Preview** to close it. The example is separate from the patient's records.
 
 ## Data and implementation
 
-The app uses the starter's patient context to retrieve `MedicationRequest` and `AllergyIntolerance` records. It also reads the patient record for the summary name. The returned medication names populate the cards and editor.
+The app uses the starter's patient context to retrieve `MedicationRequest`, `AllergyIntolerance`, `Immunization` and `Procedure` records. It also reads the patient record for the summary name and date of birth. Medication names populate the cards and editor. Health Summary displays available reactions, dates and record statuses where provided. The view retrieval time is shown on the profile.
 
-The page requests up to 20 medication orders and 100 allergy records in the first result pages. Medication orders may include historical records and are not a verified current medication list.
+The page requests up to 20 medication orders and 100 records per other resource in the first result pages. It does not follow additional pages. Medication orders may include historical records and are not a verified current medication list. Procedure records can include nonsurgical care. Empty results and unavailable records do not establish a complete medical history.
 
 The starter's `launch.html` handles the standalone launch. The return page uses the SMART client before requesting patient data.
 
