@@ -130,7 +130,7 @@
         <div class="intro">
           <p class="eyebrow" id="today"></p>
           <h1>Your medicines for <span>today</span></h1>
-          <p class="sub">Demo medication orders. Set a daily time on each reminder.</p>
+          <p class="sub">Demo medication orders. Set or edit reminder times in Schedule.</p>
         </div>
         <div class="progress-box" aria-live="polite">
           <div class="progress-label"><strong>Daily progress</strong><span id="progress-label"></span></div>
@@ -347,7 +347,6 @@
             if (control) control.focus();
           }, "edit"));
         }
-        card.appendChild(button(item.time ? "Edit time" : "Set time", function () { openEditor(index); }, "edit"));
         cards.appendChild(card);
       });
     }
