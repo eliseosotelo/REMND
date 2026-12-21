@@ -8,6 +8,7 @@ REMND is a mobile-friendly medication reminder demo. It displays a synthetic pat
 - **Schedule** — set or edit times and add another reminder slot.
 - **Summary** — view medication and allergy records from the demo patient.
 - **Possible allergy warning** — a red triangle appears for a limited exact coded match.
+- **Demo Preview** — open a fictional allergy warning example without changing patient records.
 - **Undo** — correct an accidental status selection.
 
 ## How to launch
@@ -24,6 +25,7 @@ If medication records are empty or unavailable, the page displays a message.
 2. Select **✓ Taken** or **✕ Not taken** to record a status. Use **Undo** to correct a selection.
 3. Open **Schedule** to edit times or add another reminder slot.
 4. Open **Summary** to view the demo patient's medication and allergy records.
+5. In **Today**, select **Demo Preview** to view the fictional red-triangle example. Select **Exit Preview** to close it. The example is separate from the patient's records.
 
 ## Data and implementation
 
