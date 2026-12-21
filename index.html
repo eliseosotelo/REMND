@@ -100,6 +100,11 @@
     .preview-card { background: #fbe5df; border: 1px solid #cb796c; border-radius: 15px; padding: 1rem; margin: 1rem 0; }
     .preview-card h3 { margin: 0 0 .5rem; }
     .preview-card .allergy-warning { margin-bottom: 0; }
+    .summary-profile { background: #e1f2e8; border-radius: 15px; padding: 1rem; margin-bottom: .9rem; }
+    .summary-profile p { margin: .3rem 0 0; }
+    .summary-section { border: 1px solid #c8dfd3; border-radius: 14px; padding: .25rem .8rem .65rem; margin: .65rem 0; background: #fbfdfb; }
+    .summary-section > summary { cursor: pointer; min-height: 44px; display: list-item; align-content: center; font-weight: 750; color: #175d49; }
+    .summary-section .summary-line { overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
@@ -143,20 +148,38 @@
       </section>
       <section class="panel" id="panel-summary" role="tabpanel" aria-labelledby="tab-summary" hidden>
         <div class="intro"><p class="eyebrow">Patient overview</p><h1>Health <span>summary</span></h1></div>
-        <p class="sub" id="summary-patient">Demo patient</p>
-        <h2>Medications</h2>
-        <div id="summary-list"></div>
-        <h2>Allergy records</h2>
-        <div id="summary-allergies"></div>
-        <p class="sub">Records may include historical, unconfirmed or refuted entries.</p>
-        <p class="sub">This summary is for the selected demo record. It is not a complete clinical assessment.</p>
+        <div class="summary-profile">
+          <h2>Patient information</h2>
+          <p id="summary-patient">Patient name unavailable</p>
+          <p class="sub" id="summary-birth">Date of birth unavailable</p>
+          <p class="sub" id="summary-retrieved"></p>
+        </div>
+        <details class="summary-section" open>
+          <summary>Medications</summary>
+          <div id="summary-list"></div>
+        </details>
+        <details class="summary-section">
+          <summary>Allergies</summary>
+          <div id="summary-allergies"></div>
+          <p class="sub">Records may include historical, unconfirmed or refuted entries.</p>
+        </details>
+        <details class="summary-section">
+          <summary>Immunizations</summary>
+          <div id="summary-immunizations"></div>
+        </details>
+        <details class="summary-section">
+          <summary>Procedures &amp; surgical history</summary>
+          <div id="summary-procedures"></div>
+          <p class="sub">Procedure records may include nonsurgical care.</p>
+        </details>
+        <p class="sub">This summary is for the selected demo record. It may be incomplete.</p>
       </section>
       <p class="note">Reminders appear while this page is open. Settings reset when you reload.</p>
     </div>
     <nav class="tabs" role="tablist" aria-label="REMND sections">
       <button type="button" role="tab" id="tab-today" aria-controls="panel-today" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 8-8a5 5 0 0 1 8 8l-8 8a5 5 0 0 1-8-8Z M8 8l8 8"/></svg>Today</button>
       <button type="button" role="tab" id="tab-schedule" aria-controls="panel-schedule" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Schedule</button>
-      <button type="button" role="tab" id="tab-summary" aria-controls="panel-summary" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg>Summary</button>
+      <button type="button" role="tab" id="tab-summary" aria-controls="panel-summary" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg>Health Summary</button>
     </nav>
   </main>
   <dialog id="allergy-preview" aria-labelledby="preview-title">
@@ -196,7 +219,11 @@
     var reminders = [];
     var medicationRecords = [];
     var allergyRecords = null;
-    var patientDisplay = "Demo patient";
+    var patientDisplay = "Patient name unavailable";
+    var patientBirthDate = "";
+    var summaryRetrievedAt = null;
+    var immunizationRecords = null;
+    var procedureRecords = null;
     var editing = -1;
     var editor = byId("editor");
     var select = byId("medication");
@@ -336,8 +363,26 @@
         list.appendChild(row);
       });
     }
+    function conceptLabel(concept, fallback) {
+      var coding = ((concept && concept.coding) || [])[0] || {};
+      return (concept && concept.text) || coding.display || coding.code || fallback;
+    }
+    function renderRecordList(id, records, emptyMessage, unavailableMessage, describe) {
+      var list = byId(id);
+      list.textContent = "";
+      if (records === null) list.appendChild(element("p", "sub", unavailableMessage));
+      else if (!records.length) list.appendChild(element("p", "sub", emptyMessage));
+      else records.forEach(function (record) {
+        var description = describe(record);
+        var row = element("div", "summary-line");
+        row.append(element("strong", "", description.name), element("p", "sub", description.detail));
+        list.appendChild(row);
+      });
+    }
     function renderSummary() {
       byId("summary-patient").textContent = patientDisplay;
+      byId("summary-birth").textContent = patientBirthDate ? "Date of birth · " + patientBirthDate : "Date of birth unavailable";
+      byId("summary-retrieved").textContent = summaryRetrievedAt ? "View retrieved · " + summaryRetrievedAt.toLocaleString() : "";
       var list = byId("summary-list");
       list.textContent = "";
       if (!options.length) list.appendChild(element("p", "sub", "No medication records available."));
@@ -351,18 +396,31 @@
         row.append(element("strong", "", name), element("p", "sub", statuses.join(" / ")));
         list.appendChild(row);
       });
-      var allergies = byId("summary-allergies");
-      allergies.textContent = "";
-      if (allergyRecords === null) allergies.appendChild(element("p", "sub", "Allergy records unavailable."));
-      else if (!allergyRecords.length) allergies.appendChild(element("p", "sub", "No allergy records returned."));
-      else allergyRecords.forEach(function (record) {
-        var code = record.code || {};
-        var coding = (code.coding || [])[0] || {};
-        var name = code.text || coding.display || coding.code || "Allergy name unavailable";
+      renderRecordList("summary-allergies", allergyRecords, "No allergy records returned.", "Allergy records unavailable.", function (record) {
         var status = ((record.clinicalStatus || {}).coding || [])[0] || {};
         var verification = ((record.verificationStatus || {}).coding || [])[0] || {};
-        allergies.appendChild(element("div", "summary-line", name + " · " +
-          (status.code || "Clinical status unknown") + " · " + (verification.code || "Verification unknown")));
+        var reactions = (record.reaction || []).reduce(function (all, reaction) {
+          return all.concat((reaction.manifestation || []).map(function (m) { return conceptLabel(m, "Reaction not described"); }));
+        }, []);
+        return {
+          name: conceptLabel(record.code, "Allergy name unavailable"),
+          detail: (status.code || "Clinical status unknown") + " · " + (verification.code || "Verification unknown") +
+            (reactions.length ? " · Recorded reaction: " + reactions.join(", ") : "")
+        };
+      });
+      renderRecordList("summary-immunizations", immunizationRecords, "No immunization records returned.", "Immunization records unavailable.", function (record) {
+        return {
+          name: conceptLabel(record.vaccineCode, "Vaccine name unavailable"),
+          detail: (record.occurrenceDateTime || record.occurrenceString || "Date unavailable") + " · " + (record.status || "Status unknown")
+        };
+      });
+      renderRecordList("summary-procedures", procedureRecords, "No procedure records returned.", "Procedure records unavailable.", function (record) {
+        var period = record.performedPeriod || {};
+        var date = record.performedDateTime || record.performedString || period.start || "Date unavailable";
+        return {
+          name: conceptLabel(record.code, "Procedure name unavailable"),
+          detail: date + " · " + (record.status || "Status unknown")
+        };
       });
     }
     function renderProgress() {
@@ -418,14 +476,23 @@
       return Promise.all([
         client.request("MedicationRequest?patient=" + patient + "&_count=20"),
         client.request("AllergyIntolerance?patient=" + patient + "&_count=100").catch(function () { return null; }),
-        client.patient.read().catch(function () { return null; })
+        client.patient.read().catch(function () { return null; }),
+        client.request("Immunization?patient=" + patient + "&_count=100").catch(function () { return null; }),
+        client.request("Procedure?patient=" + patient + "&_count=100").catch(function () { return null; })
       ]);
     }).then(function (bundles) {
+      summaryRetrievedAt = new Date();
+      function resources(bundle) {
+        return bundle ? (bundle.entry || []).map(function (entry) { return entry.resource; }).filter(Boolean) : null;
+      }
+      immunizationRecords = resources(bundles[3]);
+      procedureRecords = resources(bundles[4]);
       var patientRecord = bundles[2];
       if (patientRecord) {
         var names = patientRecord.name || [];
         var name = names.find(function (n) { return n.use === "official"; }) || names[0] || {};
         patientDisplay = name.text || ([(name.given || []).join(" "), name.family || ""].join(" ").trim()) || "Patient name unavailable";
+        patientBirthDate = patientRecord.birthDate || "";
       }
       var bundle = bundles[0];
       var items = ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
