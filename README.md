@@ -21,8 +21,8 @@ If medication records are empty or unavailable, the page displays a message.
 
 ## How to use
 
-1. In **Today**, select **Set time** on a card, choose a daily time and select **Save reminder**.
-2. Select **✓ Taken** or **✕ Not taken** to record a status. Use **Undo** to correct a selection.
+1. In **Schedule**, select **Set time** for a medication, choose a daily time and select **Save reminder**.
+2. In **Today**, select **✓ Taken** or **✕ Not taken** to record a status. Use **Undo** to correct a selection.
 3. Open **Schedule** to edit times or add another reminder slot.
 4. Open **Health Summary** to see the patient profile. Expand each section to view its records.
 5. In **Today**, select **Demo Preview** to view the fictional red-triangle example. Select **Exit Preview** to close it. The example is separate from the patient's records.
