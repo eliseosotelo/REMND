@@ -95,6 +95,11 @@
     .schedule-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .8rem 0; border-bottom: 1px solid #c8dfd3; }
     .schedule-row button { border: 1px solid #a9cbbc; background: white; color: #176a57; padding: .55rem .7rem; border-radius: 10px; }
     .summary-line { padding: .6rem 0; border-bottom: 1px solid #c8dfd3; }
+    .preview-button { margin-top: .9rem; border: 1px solid #a9cbbc; background: #fbfdfb; color: #176a57; border-radius: 12px; padding: .65rem .85rem; min-height: 44px; font-weight: 700; }
+    .preview-tag { display: inline-block; color: #526c64; font-size: .8rem; font-weight: 700; margin-bottom: .5rem; }
+    .preview-card { background: #fbe5df; border: 1px solid #cb796c; border-radius: 15px; padding: 1rem; margin: 1rem 0; }
+    .preview-card h3 { margin: 0 0 .5rem; }
+    .preview-card .allergy-warning { margin-bottom: 0; }
   </style>
 </head>
 <body>
@@ -129,6 +134,7 @@
         <div class="next-box"><span aria-hidden="true">◷</span><div><p class="sub">Next reminder</p><strong id="next-reminder"></strong></div></div>
         <p class="sub" id="allergy-note"></p>
         <div class="cards" id="cards"></div>
+        <button class="preview-button" id="open-allergy-preview" type="button">Demo Preview</button>
       </section>
       <section class="panel" id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden>
         <div class="intro"><p class="eyebrow">Daily schedule</p><h1>Reminder <span>times</span></h1></div>
@@ -153,6 +159,22 @@
       <button type="button" role="tab" id="tab-summary" aria-controls="panel-summary" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg>Summary</button>
     </nav>
   </main>
+  <dialog id="allergy-preview" aria-labelledby="preview-title">
+    <form method="dialog">
+      <span class="preview-tag">Fictional demo</span>
+      <h2 id="preview-title">Allergy warning preview</h2>
+      <p class="sub">This example is separate from the patient's medication and allergy records.</p>
+      <article class="preview-card">
+        <h3>Demo Medication A</h3>
+        <div class="allergy-warning">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 23 21H1Z"/><path d="M12 8v6m0 3v1" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>
+          <span>Possible recorded allergy match. Review with a clinician or pharmacist.</span>
+        </div>
+        <p class="sub">Example record — Demo substance A matches the demo medication.</p>
+      </article>
+      <button class="continue" type="submit">Exit Preview</button>
+    </form>
+  </dialog>
   <dialog id="editor">
     <form id="reminder-form">
       <h2 id="editor-title">Add a reminder</h2>
@@ -166,6 +188,9 @@
   </dialog>
   <script>
     var byId = function (id) { return document.getElementById(id); };
+    byId("open-allergy-preview").addEventListener("click", function () {
+      byId("allergy-preview").showModal();
+    });
     var tabs = ["today", "schedule", "summary"];
     var options = [];
     var reminders = [];
