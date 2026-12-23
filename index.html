@@ -105,6 +105,22 @@
     .summary-section { border: 1px solid #c8dfd3; border-radius: 14px; padding: .25rem .8rem .65rem; margin: .65rem 0; background: #fbfdfb; }
     .summary-section > summary { cursor: pointer; min-height: 44px; display: list-item; align-content: center; font-weight: 750; color: #175d49; }
     .summary-section .summary-line { overflow-wrap: anywhere; }
+    .calendar { background: #f1f8f3; border: 1px solid #c8dfd3; border-radius: 17px; padding: .8rem; margin-bottom: .8rem; }
+    .calendar-head { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+    .calendar-head h2 { font-size: 1rem; margin: 0; text-align: center; }
+    .calendar-nav { min-width: 44px; min-height: 44px; border: 1px solid #b6d2c5; border-radius: 10px; color: #176a57; background: #fbfdfb; font-size: 1.2rem; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+    .calendar-weekday { text-align: center; font-size: .72rem; color: #526c64; padding: .4rem 0; font-weight: 700; }
+    .calendar-day { min-width: 0; min-height: 42px; position: relative; border: 1px solid transparent; border-radius: 9px; background: #fbfdfb; color: #193b33; padding: .25rem .1rem .65rem; font-size: .9rem; }
+    .calendar-day.has-reminders::after { content: ""; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #087b66; bottom: 4px; left: calc(50% - 2.5px); }
+    .calendar-day[aria-current="date"] { border-color: #087b66; font-weight: 800; }
+    .calendar-day[aria-pressed="true"] { background: #087b66; color: white; border-color: #087b66; }
+    .calendar-day[aria-pressed="true"].has-reminders::after { background: white; }
+    .calendar-key { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .5rem; }
+    .calendar-key button { border: 0; background: transparent; color: #176a57; font-weight: 700; min-height: 44px; }
+    .calendar-key .sub { font-size: .74rem; }
+    .calendar-day-list { margin: .5rem 0 1.1rem; }
+    .calendar-day-list h2, .schedule-heading { font-size: 1.05rem; margin: .7rem 0 .3rem; }
   </style>
 </head>
 <body>
@@ -143,6 +159,24 @@
       </section>
       <section class="panel" id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden>
         <div class="intro"><p class="eyebrow">Daily schedule</p><h1>Reminder <span>times</span></h1></div>
+        <section class="calendar" aria-label="Reminder calendar">
+          <div class="calendar-head">
+            <button class="calendar-nav" id="calendar-prev" type="button" aria-label="Previous month">‹</button>
+            <h2 id="calendar-month" aria-live="polite"></h2>
+            <button class="calendar-nav" id="calendar-next" type="button" aria-label="Next month">›</button>
+          </div>
+          <div class="calendar-grid" id="calendar-grid"></div>
+          <div class="calendar-key">
+            <p class="sub">● Day with reminders</p>
+            <button id="calendar-today" type="button">Today</button>
+          </div>
+        </section>
+        <section class="calendar-day-list" aria-live="polite">
+          <h2 id="calendar-day-title"></h2>
+          <div id="calendar-day-items"></div>
+        </section>
+        <h2 class="schedule-heading">Daily reminder settings</h2>
+        <p class="sub">Changes here apply to the repeating daily schedule.</p>
         <div id="schedule-list"></div>
         <button class="add" id="add-reminder" type="button">＋ Add a reminder</button>
       </section>
@@ -481,7 +515,86 @@
         cards.appendChild(card);
       });
     }
+    var calendarSelected = new Date();
+    calendarSelected.setHours(0, 0, 0, 0);
+    function calendarEntries(day) {
+      var key = dateKey(day);
+      var entries = dailyRecords.filter(function (record) { return record.date === key; }).map(function (record) {
+        return { name: record.medicationName, time: record.scheduledTime || "", status: record.status, slotId: record.slotId };
+      });
+      var today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (day >= today) {
+        reminders.forEach(function (slot) {
+          if (!slot.time || entries.some(function (entry) { return entry.slotId === slot.id; })) return;
+          var scheduled = scheduledDate(day, slot.time);
+          if (scheduled < new Date(slot.effectiveFrom)) return;
+          entries.push({ name: slot.name, time: slot.time, status: "scheduled", slotId: slot.id });
+        });
+      }
+      return entries.sort(function (a, b) { return (a.time || "99:99").localeCompare(b.time || "99:99"); });
+    }
+    function renderCalendar() {
+      var grid = byId("calendar-grid");
+      grid.textContent = "";
+      var year = calendarSelected.getFullYear(), month = calendarSelected.getMonth();
+      var first = new Date(year, month, 1);
+      var count = new Date(year, month + 1, 0).getDate();
+      byId("calendar-month").textContent = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach(function (label) {
+        grid.appendChild(element("span", "calendar-weekday", label));
+      });
+      for (var blank = 0; blank < first.getDay(); blank++) {
+        var spacer = element("span");
+        spacer.setAttribute("aria-hidden", "true");
+        grid.appendChild(spacer);
+      }
+      for (var number = 1; number <= count; number++) {
+        (function (date) {
+          var key = dateKey(date), total = calendarEntries(date).length;
+          var dayButton = button(String(date.getDate()), function () {
+            calendarSelected = date;
+            renderCalendar();
+            var selected = grid.querySelector('[data-date="' + key + '"]');
+            if (selected) selected.focus();
+          }, "calendar-day" + (total ? " has-reminders" : ""));
+          dayButton.dataset.date = key;
+          dayButton.setAttribute("aria-label", date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" }) +
+            (total ? ", " + total + " reminder entries" : ", no reminder entries"));
+          dayButton.setAttribute("aria-pressed", String(key === dateKey(calendarSelected)));
+          if (key === dayKey()) dayButton.setAttribute("aria-current", "date");
+          grid.appendChild(dayButton);
+        })(new Date(year, month, number));
+      }
+      byId("calendar-day-title").textContent = calendarSelected.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+      var list = byId("calendar-day-items");
+      list.textContent = "";
+      var entries = calendarEntries(calendarSelected);
+      if (!entries.length) list.appendChild(element("p", "sub", "No reminder entries for this date."));
+      entries.forEach(function (entry) {
+        var status = entry.status === "taken" ? "Taken" : entry.status === "not-taken" ? "Not taken" :
+          entry.status === "unconfirmed" ? "Unconfirmed" : "Scheduled";
+        var row = element("div", "summary-line");
+        row.append(element("strong", "", entry.name), element("p", "sub", formatTime(entry.time) + " · " + status));
+        list.appendChild(row);
+      });
+    }
+    function shiftCalendarMonth(delta) {
+      var target = new Date(calendarSelected.getFullYear(), calendarSelected.getMonth() + delta, 1);
+      var last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+      target.setDate(Math.min(calendarSelected.getDate(), last));
+      calendarSelected = target;
+      renderCalendar();
+    }
+    byId("calendar-prev").addEventListener("click", function () { shiftCalendarMonth(-1); });
+    byId("calendar-next").addEventListener("click", function () { shiftCalendarMonth(1); });
+    byId("calendar-today").addEventListener("click", function () {
+      calendarSelected = new Date();
+      calendarSelected.setHours(0, 0, 0, 0);
+      renderCalendar();
+    });
     function renderSchedule() {
+      renderCalendar();
       var list = byId("schedule-list");
       list.textContent = "";
       orderedReminders().forEach(function (entry) {
@@ -658,6 +771,10 @@
       var time = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
       var changed = reconcileRecords(now) || day !== lastDay;
       if (changed) {
+        if (day !== lastDay && dateKey(calendarSelected) === lastDay) {
+          calendarSelected = new Date(now);
+          calendarSelected.setHours(0, 0, 0, 0);
+        }
         lastDay = day;
         byId("today").textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
       }
