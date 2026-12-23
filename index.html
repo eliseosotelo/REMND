@@ -174,7 +174,8 @@
         </details>
         <p class="sub">This summary is for the selected demo record. It may be incomplete.</p>
       </section>
-      <p class="note">Reminders appear while this page is open. Settings reset when you reload.</p>
+      <p class="note" id="save-status" role="status">Loading demo settings…</p>
+      <p class="note">Reminders appear while this page is open. Demo data stays in this browser.</p>
     </div>
     <nav class="tabs" role="tablist" aria-label="REMND sections">
       <button type="button" role="tab" id="tab-today" aria-controls="panel-today" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 8-8a5 5 0 0 1 8 8l-8 8a5 5 0 0 1-8-8Z M8 8l8 8"/></svg>Today</button>
@@ -217,6 +218,10 @@
     var tabs = ["today", "schedule", "summary"];
     var options = [];
     var reminders = [];
+    var allSchedules = [];
+    var storageKey = "";
+    var storageAvailable = true;
+    var demoPatientId = "";
     var medicationRecords = [];
     var allergyRecords = null;
     var patientDisplay = "Patient name unavailable";
@@ -229,7 +234,50 @@
     var select = byId("medication");
     var timeInput = byId("time");
     var cards = byId("cards");
-    function dayKey() { return new Date().toDateString(); }
+    function dateKey(date) {
+      return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+    }
+    function dayKey() { return dateKey(new Date()); }
+    function makeSlot(name, time) {
+      return { id: crypto.randomUUID(), name: name, time: time || "", repeat: "daily", effectiveFrom: new Date().toISOString() };
+    }
+    function validTime(time) { return time === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(time); }
+    function saveDemoData() {
+      if (!storageAvailable || !storageKey) return;
+      try {
+        var schedules = allSchedules.map(function (slot) {
+          return { id: slot.id, name: slot.name, time: slot.time, repeat: "daily", effectiveFrom: slot.effectiveFrom };
+        });
+        localStorage.setItem(storageKey, JSON.stringify({ version: 1, schedules: schedules }));
+        byId("save-status").textContent = "Demo schedule saved on this browser.";
+      } catch (error) {
+        storageAvailable = false;
+        byId("save-status").textContent = "Browser storage is unavailable. Changes will last only until this page closes.";
+      }
+    }
+    function loadDemoData(patientId) {
+      storageKey = "remnd-demo-v1:" + patientId;
+      try {
+        var raw = localStorage.getItem(storageKey);
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved.version !== 1 || !Array.isArray(saved.schedules) ||
+              !saved.schedules.every(function (slot) {
+                return slot && typeof slot.id === "string" && typeof slot.name === "string" &&
+                  typeof slot.time === "string" && validTime(slot.time) && Number.isFinite(Date.parse(slot.effectiveFrom));
+              })) throw new Error("Saved demo data could not be read");
+          allSchedules = saved.schedules;
+        }
+      } catch (error) {
+        storageAvailable = false;
+        byId("save-status").textContent = "Saved demo settings could not be loaded. This session will not overwrite them.";
+      }
+      options.forEach(function (name) {
+        if (!allSchedules.some(function (slot) { return slot.name === name; })) allSchedules.push(makeSlot(name, ""));
+      });
+      reminders = allSchedules.filter(function (slot) { return options.indexOf(slot.name) >= 0; });
+      saveDemoData();
+    }
     function formatTime(value) {
       if (!value) return "No time set";
       var parts = value.split(":").map(Number);
@@ -457,8 +505,17 @@
     byId("reminder-form").addEventListener("submit", function (event) {
       event.preventDefault();
       if (!select.value || !timeInput.value) return;
-      if (editing >= 0) reminders[editing].time = timeInput.value;
-      else reminders.push({ name: select.value, time: timeInput.value, status: "", day: "" });
+      if (editing >= 0) {
+        if (reminders[editing].time !== timeInput.value) {
+          reminders[editing].time = timeInput.value;
+          reminders[editing].effectiveFrom = new Date().toISOString();
+        }
+      } else {
+        var slot = makeSlot(select.value, timeInput.value);
+        allSchedules.push(slot);
+        reminders.push(slot);
+      }
+      saveDemoData();
       editor.close();
       render();
     });
@@ -471,6 +528,7 @@
     byId("today").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
     // The starter client supplies the selected demo patient.
     FHIR.oauth2.ready().then(function (client) {
+      demoPatientId = client.patient.id;
       var patient = encodeURIComponent(client.patient.id);
       return Promise.all([
         client.request("MedicationRequest?patient=" + patient + "&_count=20"),
@@ -501,7 +559,7 @@
         ? "Allergy records could not be loaded. Warnings are unavailable."
         : "Warnings check exact codes for confirmed active medication allergies only. An unmarked card does not establish safety.";
       options = items.map(medicationName).filter(function (name, index, all) { return all.indexOf(name) === index; });
-      reminders = options.map(function (name) { return { name: name, time: "", status: "", day: "" }; });
+      loadDemoData(demoPatientId);
       byId("welcome-screen").hidden = true;
       byId("dashboard").hidden = false;
       byId("add-reminder").disabled = !options.length;
