@@ -219,6 +219,8 @@
     var options = [];
     var reminders = [];
     var allSchedules = [];
+    var dailyRecords = [];
+    var checkedThrough = null;
     var storageKey = "";
     var storageAvailable = true;
     var demoPatientId = "";
@@ -248,8 +250,10 @@
         var schedules = allSchedules.map(function (slot) {
           return { id: slot.id, name: slot.name, time: slot.time, repeat: "daily", effectiveFrom: slot.effectiveFrom };
         });
-        localStorage.setItem(storageKey, JSON.stringify({ version: 1, schedules: schedules }));
-        byId("save-status").textContent = "Demo schedule saved on this browser.";
+        localStorage.setItem(storageKey, JSON.stringify({
+          version: 1, schedules: schedules, responses: dailyRecords, checkedThrough: checkedThrough
+        }));
+        byId("save-status").textContent = "Demo schedules and responses saved on this browser.";
       } catch (error) {
         storageAvailable = false;
         byId("save-status").textContent = "Browser storage is unavailable. Changes will last only until this page closes.";
@@ -266,7 +270,13 @@
                 return slot && typeof slot.id === "string" && typeof slot.name === "string" &&
                   typeof slot.time === "string" && validTime(slot.time) && Number.isFinite(Date.parse(slot.effectiveFrom));
               })) throw new Error("Saved demo data could not be read");
+          if (saved.responses && (!Array.isArray(saved.responses) || !saved.responses.every(function (record) {
+            return record && typeof record.slotId === "string" && /^\d{4}-\d{2}-\d{2}$/.test(record.date) &&
+              ["taken", "not-taken", "unconfirmed"].indexOf(record.status) >= 0;
+          }))) throw new Error("Saved demo responses could not be read");
           allSchedules = saved.schedules;
+          dailyRecords = saved.responses || [];
+          checkedThrough = saved.checkedThrough && Number.isFinite(Date.parse(saved.checkedThrough)) ? saved.checkedThrough : null;
         }
       } catch (error) {
         storageAvailable = false;
@@ -276,6 +286,7 @@
         if (!allSchedules.some(function (slot) { return slot.name === name; })) allSchedules.push(makeSlot(name, ""));
       });
       reminders = allSchedules.filter(function (slot) { return options.indexOf(slot.name) >= 0; });
+      reconcileRecords(new Date());
       saveDemoData();
     }
     function formatTime(value) {
@@ -317,16 +328,91 @@
         byId("tab-" + tabs[index]).focus();
       });
     });
-    function currentStatus(item) { return item.day === dayKey() ? item.status : ""; }
-    function setStatus(item, status) {
-      if (currentStatus(item) === status) return;
-      item.previousStatus = currentStatus(item);
-      item.day = dayKey();
-      item.status = status;
-      render();
+    function recordFor(item, date) {
+      return dailyRecords.find(function (record) { return record.slotId === item.id && record.date === date; });
+    }
+    function currentStatus(item) {
+      var record = recordFor(item, dayKey());
+      return record && record.status !== "unconfirmed" ? record.status : "";
+    }
+    function todayTime(item) {
+      var record = recordFor(item, dayKey());
+      return record ? (record.scheduledTime || "") : item.time;
+    }
+    function scheduledDate(day, time) {
+      var parts = time.split(":").map(Number);
+      var date = new Date(day.getFullYear(), day.getMonth(), day.getDate(), parts[0], parts[1], 0, 0);
+      return date;
+    }
+    function makeDailyRecord(item, date, scheduled) {
+      return {
+        slotId: item.id, medicationName: item.name, date: dateKey(date),
+        scheduledTime: scheduled ? item.time : "",
+        scheduledAt: scheduled ? scheduled.toISOString() : null,
+        status: "unconfirmed", respondedAt: null, source: null
+      };
+    }
+    function reconcileRecords(now) {
+      var changed = false;
+      reminders.forEach(function (item) {
+        if (!item.time) return;
+        var effective = new Date(item.effectiveFrom);
+        var start = new Date(effective);
+        if (checkedThrough) {
+          var checked = new Date(checkedThrough);
+          checked.setHours(0, 0, 0, 0);
+          if (checked > start) start = checked;
+        }
+        start.setHours(0, 0, 0, 0);
+        for (var day = new Date(start); day <= now; day.setDate(day.getDate() + 1)) {
+          var scheduled = scheduledDate(day, item.time);
+          if (scheduled < effective || scheduled > now || recordFor(item, dateKey(day))) continue;
+          dailyRecords.push(makeDailyRecord(item, day, scheduled));
+          changed = true;
+        }
+      });
+      checkedThrough = now.toISOString();
+      if (changed) saveDemoData();
+      return changed;
+    }
+    function focusStatus(item, status) {
       var index = reminders.indexOf(item);
       var control = cards.querySelector('[data-index="' + index + '"] [data-status="' + status + '"]');
       if (control) control.focus();
+    }
+    function setStatus(item, status) {
+      var now = new Date();
+      reconcileRecords(now);
+      if (currentStatus(item) === status) return;
+      var record = recordFor(item, dateKey(now));
+      if (!record) {
+        var scheduled = item.time ? scheduledDate(now, item.time) : null;
+        record = makeDailyRecord(item, now, scheduled);
+        dailyRecords.push(record);
+      }
+      record.previousStatus = record.status;
+      record.previousRespondedAt = record.respondedAt;
+      record.status = status;
+      record.respondedAt = now.toISOString();
+      record.source = "patient";
+      saveDemoData();
+      render();
+      focusStatus(item, status);
+    }
+    function undoStatus(item) {
+      var record = recordFor(item, dayKey());
+      if (!record) return;
+      record.status = record.previousStatus || "unconfirmed";
+      record.respondedAt = record.previousRespondedAt || null;
+      record.source = record.status === "unconfirmed" ? null : "patient";
+      delete record.previousStatus;
+      delete record.previousRespondedAt;
+      if (record.status === "unconfirmed" && !record.scheduledTime) {
+        dailyRecords = dailyRecords.filter(function (entry) { return entry !== record; });
+      }
+      saveDemoData();
+      render();
+      focusStatus(item, record.status === "not-taken" ? "not-taken" : "taken");
     }
     function orderedReminders() {
       return reminders.map(function (item, index) { return { item: item, index: index }; }).sort(function (a, b) {
@@ -360,7 +446,7 @@
         if (possibleAllergy(item.name)) card.classList.add("has-warning");
         card.dataset.index = String(index);
         var top = element("div", "card-top");
-        top.appendChild(element("span", "time", formatTime(item.time)));
+        top.appendChild(element("span", "time", formatTime(todayTime(item))));
         var icon = element("span", "pill-icon");
         icon.setAttribute("aria-hidden", "true");
         icon.appendChild(element("span", "capsule"));
@@ -375,6 +461,8 @@
         var actions = element("div", "card-actions");
 
         var status = currentStatus(item);
+        var occurrence = recordFor(item, dayKey());
+        if (occurrence && occurrence.status === "unconfirmed") card.appendChild(element("p", "status", "Unconfirmed · No response recorded"));
         ["taken", "not-taken"].forEach(function (value) {
           var label = value === "taken" ? "✓ Taken" : "✕ Not taken";
           var control = button(label, function () { setStatus(item, value); }, value);
@@ -387,12 +475,7 @@
         card.appendChild(actions);
         if (currentStatus(item)) {
           card.appendChild(button("Undo " + (currentStatus(item) === "taken" ? "Taken" : "Not taken"), function () {
-            item.status = item.previousStatus || "";
-            item.previousStatus = "";
-            item.day = dayKey();
-            render();
-            var control = cards.querySelector('[data-index="' + index + '"] [data-status="taken"]');
-            if (control) control.focus();
+            undoStatus(item);
           }, "edit"));
         }
         cards.appendChild(card);
@@ -437,7 +520,8 @@
         var slots = reminders.filter(function (item) { return item.name === name; });
         var statuses = slots.map(function (item) {
           var status = currentStatus(item);
-          return formatTime(item.time) + " · " + (status === "taken" ? "Taken" : status === "not-taken" ? "Not taken" : "Pending");
+          var record = recordFor(item, dayKey());
+          return formatTime(todayTime(item)) + " · " + (status === "taken" ? "Taken" : status === "not-taken" ? "Not taken" : record ? "Unconfirmed" : "Pending");
         });
         var row = element("div", "summary-line");
         row.append(element("strong", "", name), element("p", "sub", statuses.join(" / ")));
@@ -481,9 +565,9 @@
     function renderNext() {
       var now = new Date();
       var time = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
-      var upcoming = reminders.filter(function (item) { return item.time && item.time >= time && !currentStatus(item); })
-        .sort(function (a, b) { return a.time.localeCompare(b.time); })[0];
-      byId("next-reminder").textContent = upcoming ? upcoming.name + " · " + formatTime(upcoming.time) : "No upcoming reminder today";
+      var upcoming = reminders.filter(function (item) { return todayTime(item) && todayTime(item) >= time && !currentStatus(item); })
+        .sort(function (a, b) { return todayTime(a).localeCompare(todayTime(b)); })[0];
+      byId("next-reminder").textContent = upcoming ? upcoming.name + " · " + formatTime(todayTime(upcoming)) : "No upcoming reminder today";
     }
     function render() { renderCards(); renderSchedule(); renderSummary(); renderProgress(); renderNext(); }
     function openEditor(index) {
@@ -505,10 +589,12 @@
     byId("reminder-form").addEventListener("submit", function (event) {
       event.preventDefault();
       if (!select.value || !timeInput.value) return;
+      reconcileRecords(new Date());
       if (editing >= 0) {
         if (reminders[editing].time !== timeInput.value) {
           reminders[editing].time = timeInput.value;
           reminders[editing].effectiveFrom = new Date().toISOString();
+          checkedThrough = reminders[editing].effectiveFrom;
         }
       } else {
         var slot = makeSlot(select.value, timeInput.value);
@@ -570,13 +656,13 @@
       var now = new Date();
       var day = dayKey();
       var time = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
-      var changed = day !== lastDay;
+      var changed = reconcileRecords(now) || day !== lastDay;
       if (changed) {
         lastDay = day;
         byId("today").textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
       }
       reminders.forEach(function (item) {
-        if (item.time === time && !currentStatus(item) && item.dueDay !== day) {
+        if (todayTime(item) === time && !currentStatus(item) && item.dueDay !== day) {
           item.dueDay = day;
           changed = true;
         }
