@@ -5,7 +5,7 @@ REMND is a mobile-friendly medication reminder demo. It displays a synthetic pat
 ## Features
 
 - **Today** — medication cards, daily progress, the next reminder and large status buttons.
-- **Schedule** — browse a monthly calendar, view a day's reminders and manage each medication's daily times.
+- **Schedule** — manage each medication's daily times and optionally open the monthly calendar.
 - **Health Summary** — view patient information and expandable medication, allergy, immunization and procedure sections.
 - **Possible allergy warning** — a red triangle appears for a limited exact coded match.
 - **Demo Preview** — open a fictional allergy warning example without changing patient records.
@@ -24,7 +24,7 @@ If medication records are empty or unavailable, the page displays a message.
 
 1. In **Schedule**, select **Set time** for a medication, choose a daily time and select **Save reminder**.
 2. In **Today**, select **✓ Taken** or **✕ Not taken** to record a status. Use **Undo** to correct a selection.
-3. Open **Schedule** to select a date in the calendar. Past dates show saved entries where available, and future dates preview the repeating daily schedule. Use **Daily reminder settings** to edit times or select **＋ Add another time** under a medication. The form opens with that medication already selected. Saved settings appear again for the same demo patient on this browser.
+3. Open **Schedule** to manage reminder times. Select **View calendar** to choose a date and **Hide calendar** to close it. Past dates show saved entries where available, and future dates preview the repeating daily schedule. Use **Daily reminder settings** to edit times or select **＋ Add another time** under a medication. The form opens with that medication already selected. Saved settings appear again for the same demo patient on this browser.
 4. Open **Health Summary** to see the patient profile. Expand each section to view its records.
 5. In **Today**, select **Demo Preview** to view the fictional red-triangle example. Select **Exit Preview** to close it. The example is separate from the patient's records.
 
