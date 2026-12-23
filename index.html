@@ -57,7 +57,7 @@
       .content { flex: 1; padding: 1.35rem 1.15rem; }
     }
     .dashboard-content { flex: 1; padding-bottom: 1.2rem; }
-    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; background: #d1efdf; padding: .55rem; }
+    .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; background: #d1efdf; padding: .55rem; }
     .tabs button { border: 0; border-radius: 12px; background: transparent; color: #345e4f; padding: .7rem .2rem; font-weight: 700; }
     .tabs button[aria-selected="true"] { background: #087b66; color: white; }
     .card-actions button[aria-pressed="true"] { background: #d3efdf; border-radius: 10px; }
@@ -109,6 +109,14 @@
     .summary-section { border: 1px solid #c8dfd3; border-radius: 14px; padding: .25rem .8rem .65rem; margin: .65rem 0; background: #fbfdfb; }
     .summary-section > summary { cursor: pointer; min-height: 44px; display: list-item; align-content: center; font-weight: 750; color: #175d49; }
     .summary-section .summary-line { overflow-wrap: anywhere; }
+    .history-day { margin: .8rem 0; padding: .8rem; border: 1px solid #c8dfd3; border-radius: 15px; background: #fbfdfb; }
+    .history-day h2 { font-size: 1.1rem; margin: 0 0 .45rem; }
+    .history-entry { padding: .65rem 0; border-top: 1px solid #d6e7dc; overflow-wrap: anywhere; }
+    .history-entry p { margin: .2rem 0 0; }
+    .history-status { display: inline-block; font-size: .9rem; font-weight: 750; border-radius: 8px; padding: .25rem .5rem; }
+    .history-status.taken { color: #075b42; background: #d7f0e3; }
+    .history-status.not-taken { color: #86271f; background: #fae0dc; }
+    .history-status.unconfirmed { color: #75400d; background: #ffead2; }
     .calendar { background: #f1f8f3; border: 1px solid #c8dfd3; border-radius: 17px; padding: .8rem; margin-bottom: .8rem; }
     .calendar-head { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
     .calendar-head h2 { font-size: 1rem; margin: 0; text-align: center; }
@@ -192,6 +200,13 @@
         <div id="schedule-list"></div>
         <button class="add" id="add-reminder" type="button">＋ Add a reminder</button>
       </section>
+      <section class="panel" id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+        <div class="intro"><p class="eyebrow">Past reminders</p><h1>Medication <span>history</span></h1></div>
+        <p class="sub">Review your recorded medication responses by day. Unconfirmed means no response was recorded.</p>
+        <div id="history-list"></div>
+        <button class="calendar-toggle" id="history-more" type="button" hidden>Show older days</button>
+        <p class="sub">This demo history is saved in this browser for the selected patient.</p>
+      </section>
       <section class="panel" id="panel-summary" role="tabpanel" aria-labelledby="tab-summary" hidden>
         <div class="intro"><p class="eyebrow">Patient overview</p><h1>Health <span>summary</span></h1></div>
         <div class="summary-profile">
@@ -226,6 +241,7 @@
     <nav class="tabs" role="tablist" aria-label="REMND sections">
       <button type="button" role="tab" id="tab-today" aria-controls="panel-today" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 8-8a5 5 0 0 1 8 8l-8 8a5 5 0 0 1-8-8Z M8 8l8 8"/></svg>Today</button>
       <button type="button" role="tab" id="tab-schedule" aria-controls="panel-schedule" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Schedule</button>
+      <button type="button" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
       <button type="button" role="tab" id="tab-summary" aria-controls="panel-summary" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg>Health Summary</button>
     </nav>
   </main>
@@ -261,7 +277,8 @@
     byId("open-allergy-preview").addEventListener("click", function () {
       byId("allergy-preview").showModal();
     });
-    var tabs = ["today", "schedule", "summary"];
+    var tabs = ["today", "schedule", "history", "summary"];
+    var historyDayLimit = 7;
     var options = [];
     var reminders = [];
     var allSchedules = [];
@@ -712,7 +729,42 @@
         .sort(function (a, b) { return todayTime(a).localeCompare(todayTime(b)); })[0];
       byId("next-reminder").textContent = upcoming ? upcoming.name + " · " + formatTime(todayTime(upcoming)) : "No upcoming reminder today";
     }
-    function render() { renderCards(); renderSchedule(); renderSummary(); renderProgress(); renderNext(); }
+    function renderHistory() {
+      var list = byId("history-list");
+      var more = byId("history-more");
+      list.textContent = "";
+      var records = dailyRecords.filter(function (record) { return record.date <= dayKey(); });
+      var dates = Array.from(new Set(records.map(function (record) { return record.date; }))).sort().reverse();
+      if (!dates.length) list.appendChild(element("p", "sub", "No medication history yet. Responses and past scheduled reminders will appear here."));
+      dates.slice(0, historyDayLimit).forEach(function (date) {
+        var parts = date.split("-").map(Number);
+        var day = new Date(parts[0], parts[1] - 1, parts[2]);
+        var group = element("section", "history-day");
+        group.appendChild(element("h2", "", day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })));
+        records.filter(function (record) { return record.date === date; }).sort(function (a, b) {
+          return (a.scheduledTime || "99:99").localeCompare(b.scheduledTime || "99:99");
+        }).forEach(function (record) {
+          var entry = element("div", "history-entry");
+          var status = record.status === "taken" ? "taken" : record.status === "not-taken" ? "not-taken" : "unconfirmed";
+          var label = status === "taken" ? "✓ Taken" : status === "not-taken" ? "✕ Not taken" : "Unconfirmed";
+          entry.append(element("strong", "", record.medicationName),
+            element("p", "sub", record.scheduledTime ? formatTime(record.scheduledTime) : "No scheduled time"),
+            element("p", "history-status " + status, label));
+          if (record.respondedAt) {
+            var responded = new Date(record.respondedAt);
+            if (Number.isFinite(responded.getTime())) entry.appendChild(element("p", "sub", "Recorded · " + responded.toLocaleString()));
+          }
+          group.appendChild(entry);
+        });
+        list.appendChild(group);
+      });
+      more.hidden = dates.length <= historyDayLimit;
+    }
+    byId("history-more").addEventListener("click", function () {
+      historyDayLimit += 7;
+      renderHistory();
+    });
+    function render() { renderCards(); renderSchedule(); renderSummary(); renderHistory(); renderProgress(); renderNext(); }
     function openEditor(index, presetName) {
       editing = index;
       select.textContent = "";
