@@ -5,7 +5,7 @@ REMND is a mobile-friendly medication reminder demo. It displays a synthetic pat
 ## Features
 
 - **Today** — medication cards, daily progress, the next reminder and large status buttons.
-- **Schedule** — set or edit times and add another reminder slot.
+- **Schedule** — browse a monthly calendar, view a day's reminders, set or edit times and add another reminder slot.
 - **Health Summary** — view patient information and expandable medication, allergy, immunization and procedure sections.
 - **Possible allergy warning** — a red triangle appears for a limited exact coded match.
 - **Demo Preview** — open a fictional allergy warning example without changing patient records.
@@ -24,7 +24,7 @@ If medication records are empty or unavailable, the page displays a message.
 
 1. In **Schedule**, select **Set time** for a medication, choose a daily time and select **Save reminder**.
 2. In **Today**, select **✓ Taken** or **✕ Not taken** to record a status. Use **Undo** to correct a selection.
-3. Open **Schedule** to edit times or add another reminder slot. Saved settings appear again for the same demo patient on this browser.
+3. Open **Schedule** to select a date in the calendar. Past dates show saved entries where available, and future dates preview the repeating daily schedule. Use **Daily reminder settings** to edit times or add another reminder slot. Saved settings appear again for the same demo patient on this browser.
 4. Open **Health Summary** to see the patient profile. Expand each section to view its records.
 5. In **Today**, select **Demo Preview** to view the fictional red-triangle example. Select **Exit Preview** to close it. The example is separate from the patient's records.
 
@@ -39,6 +39,8 @@ The starter's `launch.html` handles the standalone launch. The return page uses 
 ## Limitations
 
 For the synthetic demo, schedules and dated responses are saved in browser storage for each demo patient. A response records the scheduled time, the patient's selection and the time they responded. Scheduled times that pass without a response are recorded as Unconfirmed when REMND is open or next opened. Unconfirmed never means Not taken.
+
+Calendar dates display saved entries or a preview of the current daily schedule. Future entries can change when the schedule changes. The calendar does not create one-off schedules.
 
 Saved data is local to this browser and can be lost if browser data is cleared. If storage is unavailable, REMND displays a message and changes last only for the open session. There is no history screen or physician sharing yet.
 
