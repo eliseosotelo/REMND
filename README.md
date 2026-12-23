@@ -10,6 +10,7 @@ REMND is a mobile-friendly medication reminder demo. It displays a synthetic pat
 - **Possible allergy warning** — a red triangle appears for a limited exact coded match.
 - **Demo Preview** — open a fictional allergy warning example without changing patient records.
 - **Undo** — correct an accidental status selection.
+- **Demo persistence** — save daily schedules and patient-reported responses in this browser.
 
 ## How to launch
 
@@ -23,7 +24,7 @@ If medication records are empty or unavailable, the page displays a message.
 
 1. In **Schedule**, select **Set time** for a medication, choose a daily time and select **Save reminder**.
 2. In **Today**, select **✓ Taken** or **✕ Not taken** to record a status. Use **Undo** to correct a selection.
-3. Open **Schedule** to edit times or add another reminder slot.
+3. Open **Schedule** to edit times or add another reminder slot. Saved settings appear again for the same demo patient on this browser.
 4. Open **Health Summary** to see the patient profile. Expand each section to view its records.
 5. In **Today**, select **Demo Preview** to view the fictional red-triangle example. Select **Exit Preview** to close it. The example is separate from the patient's records.
 
@@ -37,7 +38,11 @@ The starter's `launch.html` handles the standalone launch. The return page uses 
 
 ## Limitations
 
-Reminder times and statuses reset when the page reloads. Reminders appear while the page is open. REMND does not send background notifications, verify medication intake or provide dosing advice.
+For the synthetic demo, schedules and dated responses are saved in browser storage for each demo patient. A response records the scheduled time, the patient's selection and the time they responded. Scheduled times that pass without a response are recorded as Unconfirmed when REMND is open or next opened. Unconfirmed never means Not taken.
+
+Saved data is local to this browser and can be lost if browser data is cleared. If storage is unavailable, REMND displays a message and changes last only for the open session. There is no history screen or physician sharing yet.
+
+Reminders appear while the page is open. REMND does not send background notifications, verify medication intake or provide dosing advice.
 
 The red triangle appears for a possible exact code match with a confirmed, active medication allergy. The check does not resolve medication references, compare free text or detect cross-reactivity. Missing records or codes can prevent a match. An unmarked card does not establish that a medication is safe.
 
