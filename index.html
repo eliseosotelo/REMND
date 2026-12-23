@@ -120,6 +120,7 @@
     .calendar { background: #f1f8f3; border: 1px solid #c8dfd3; border-radius: 17px; padding: .8rem; margin-bottom: .8rem; }
     .calendar-head { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
     .calendar-head h2 { font-size: 1rem; margin: 0; text-align: center; }
+    .calendar-nav:disabled { opacity: .45; cursor: default; }
     .calendar-nav { min-width: 44px; min-height: 44px; border: 1px solid #b6d2c5; border-radius: 10px; color: #176a57; background: #fbfdfb; font-size: 1.2rem; }
     .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
     .calendar-weekday { text-align: center; font-size: .72rem; color: #526c64; padding: .4rem 0; font-weight: 700; }
@@ -203,8 +204,13 @@
       <section class="panel" id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
         <div class="intro"><p class="eyebrow">Past reminders</p><h1>Medication <span>history</span></h1></div>
         <p class="sub">Review your recorded medication responses by day. Unconfirmed means no response was recorded.</p>
+        <div class="calendar-head">
+          <button class="calendar-nav" id="history-prev" type="button" aria-label="Previous day">‹</button>
+          <h2 id="history-date" aria-live="polite"></h2>
+          <button class="calendar-nav" id="history-next" type="button" aria-label="Next day">›</button>
+        </div>
+        <button class="calendar-toggle" id="history-today" type="button">Return to today</button>
         <div id="history-list"></div>
-        <button class="calendar-toggle" id="history-more" type="button" hidden>Show older days</button>
         <p class="sub">This demo history is saved in this browser for the selected patient.</p>
       </section>
       <section class="panel" id="panel-summary" role="tabpanel" aria-labelledby="tab-summary" hidden>
@@ -278,7 +284,8 @@
       byId("allergy-preview").showModal();
     });
     var tabs = ["today", "schedule", "history", "summary"];
-    var historyDayLimit = 7;
+    var historySelected = new Date();
+    historySelected.setHours(0, 0, 0, 0);
     var options = [];
     var reminders = [];
     var allSchedules = [];
@@ -731,37 +738,47 @@
     }
     function renderHistory() {
       var list = byId("history-list");
-      var more = byId("history-more");
+      var key = dateKey(historySelected);
+      var isToday = key === dayKey();
+      byId("history-date").textContent = historySelected.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+      byId("history-next").disabled = isToday;
+      byId("history-today").hidden = isToday;
       list.textContent = "";
-      var records = dailyRecords.filter(function (record) { return record.date <= dayKey(); });
-      var dates = Array.from(new Set(records.map(function (record) { return record.date; }))).sort().reverse();
-      if (!dates.length) list.appendChild(element("p", "sub", "No medication history yet. Responses and past scheduled reminders will appear here."));
-      dates.slice(0, historyDayLimit).forEach(function (date) {
-        var parts = date.split("-").map(Number);
-        var day = new Date(parts[0], parts[1] - 1, parts[2]);
-        var group = element("section", "history-day");
-        group.appendChild(element("h2", "", day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })));
-        records.filter(function (record) { return record.date === date; }).sort(function (a, b) {
-          return (a.scheduledTime || "99:99").localeCompare(b.scheduledTime || "99:99");
-        }).forEach(function (record) {
-          var entry = element("div", "history-entry");
-          var status = record.status === "taken" ? "taken" : record.status === "not-taken" ? "not-taken" : "unconfirmed";
-          var label = status === "taken" ? "✓ Taken" : status === "not-taken" ? "✕ Not taken" : "Unconfirmed";
-          entry.append(element("strong", "", record.medicationName),
-            element("p", "sub", record.scheduledTime ? formatTime(record.scheduledTime) : "No scheduled time"),
-            element("p", "history-status " + status, label));
-          if (record.respondedAt) {
-            var responded = new Date(record.respondedAt);
-            if (Number.isFinite(responded.getTime())) entry.appendChild(element("p", "sub", "Recorded · " + responded.toLocaleString()));
-          }
-          group.appendChild(entry);
-        });
-        list.appendChild(group);
+      var records = dailyRecords.filter(function (record) { return record.date === key; });
+      if (!records.length) {
+        list.appendChild(element("p", "sub", "No medication entries recorded for this day."));
+        return;
+      }
+      var group = element("section", "history-day");
+      records.sort(function (a, b) {
+        return (a.scheduledTime || "99:99").localeCompare(b.scheduledTime || "99:99");
+      }).forEach(function (record) {
+        var entry = element("div", "history-entry");
+        var status = record.status === "taken" ? "taken" : record.status === "not-taken" ? "not-taken" : "unconfirmed";
+        var label = status === "taken" ? "✓ Taken" : status === "not-taken" ? "✕ Not taken" : "Unconfirmed";
+        entry.append(element("strong", "", record.medicationName),
+          element("p", "sub", record.scheduledTime ? formatTime(record.scheduledTime) : "No scheduled time"),
+          element("p", "history-status " + status, label));
+        if (record.respondedAt) {
+          var responded = new Date(record.respondedAt);
+          if (Number.isFinite(responded.getTime())) entry.appendChild(element("p", "sub", "Recorded · " + responded.toLocaleString()));
+        }
+        group.appendChild(entry);
       });
-      more.hidden = dates.length <= historyDayLimit;
+      list.appendChild(group);
     }
-    byId("history-more").addEventListener("click", function () {
-      historyDayLimit += 7;
+    function shiftHistoryDay(amount) {
+      var next = new Date(historySelected);
+      next.setDate(next.getDate() + amount);
+      if (dateKey(next) > dayKey()) return;
+      historySelected = next;
+      renderHistory();
+    }
+    byId("history-prev").addEventListener("click", function () { shiftHistoryDay(-1); });
+    byId("history-next").addEventListener("click", function () { shiftHistoryDay(1); });
+    byId("history-today").addEventListener("click", function () {
+      historySelected = new Date();
+      historySelected.setHours(0, 0, 0, 0);
       renderHistory();
     });
     function render() { renderCards(); renderSchedule(); renderSummary(); renderHistory(); renderProgress(); renderNext(); }
