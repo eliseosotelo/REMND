@@ -6,6 +6,7 @@ REMND is a mobile-friendly medication reminder demo. It displays a synthetic pat
 
 - **Today** — medication cards, daily progress, the next reminder and large status buttons.
 - **Schedule** — manage each medication's daily times and optionally open the monthly calendar.
+- **History** — review saved medication responses by day, with older days available on request.
 - **Health Summary** — view patient information and expandable medication, allergy, immunization and procedure sections.
 - **Possible allergy warning** — a red triangle appears for a limited exact coded match.
 - **Demo Preview** — open a fictional allergy warning example without changing patient records.
@@ -25,8 +26,9 @@ If medication records are empty or unavailable, the page displays a message.
 1. In **Schedule**, select **Set time** for a medication, choose a daily time and select **Save reminder**.
 2. In **Today**, select **✓ Taken** or **✕ Not taken** to record a status. Use **Undo** to correct a selection.
 3. Open **Schedule** to manage reminder times. Select **View calendar** to choose a date and **Hide calendar** to close it. Past dates show saved entries where available, and future dates preview the repeating daily schedule. Use **Daily reminder settings** to edit times or select **＋ Add another time** under a medication. The form opens with that medication already selected. Saved settings appear again for the same demo patient on this browser.
-4. Open **Health Summary** to see the patient profile. Expand each section to view its records.
-5. In **Today**, select **Demo Preview** to view the fictional red-triangle example. Select **Exit Preview** to close it. The example is separate from the patient's records.
+4. Open **History** to review recorded responses by day. Select **Show older days** when available.
+5. Open **Health Summary** to see the patient profile. Expand each section to view its records.
+6. In **Today**, select **Demo Preview** to view the fictional red-triangle example. Select **Exit Preview** to close it. The example is separate from the patient's records.
 
 ## Data and implementation
 
@@ -42,7 +44,7 @@ For the synthetic demo, schedules and dated responses are saved in browser stora
 
 Calendar dates display saved entries or a preview of the current daily schedule. Future entries can change when the schedule changes. The calendar does not create one-off schedules.
 
-Saved data is local to this browser and can be lost if browser data is cleared. If storage is unavailable, REMND displays a message and changes last only for the open session. There is no history screen or physician sharing yet.
+Saved data is local to this browser and can be lost if browser data is cleared. If storage is unavailable, REMND displays a message and changes last only for the open session. History is read-only. Physician sharing is not available yet.
 
 Reminders appear while the page is open. REMND does not send background notifications, verify medication intake or provide dosing advice.
 
