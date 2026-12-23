@@ -32,9 +32,7 @@
     h1 span { color: #078a70; }
     .sub { color: #526c64; font-size: .9rem; margin: .55rem 0 0; line-height: 1.45; }
     .cards { display: grid; gap: .8rem; }
-    .card { border-radius: 20px; padding: 1rem 1.1rem .75rem; background: #d7f3e8; }
-    .card:nth-child(3n + 1) { background: #f8ebc9; }
-    .card:nth-child(3n + 2) { background: #e4f1e8; }
+    .card { border-radius: 20px; padding: 1rem 1.1rem .75rem; background: #ffead2; }
     .card-top { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
     .time { color: #40574e; font-size: .85rem; font-weight: 600; }
     .pill-icon { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #ffffff75; color: #226e5e; }
@@ -84,9 +82,14 @@
     .tabs svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .tabs { border-top: 1px solid #b7ddc9; }
     .card { border: 1px solid #d4e6da; box-shadow: 0 2px 4px #315b4e0d; }
-    .card.is-taken { background: #d7f0e3; }
-    .card.is-not-taken { background: #fae6e0; }
-    .card.has-warning { background: #fbe5df; border: 1px solid #cb796c; }
+    .card.is-unconfirmed { background: #ffead2; border-color: #e4b078; }
+    .card.is-taken { background: #d7f0e3; border-color: #9dcdb4; }
+    .card.is-not-taken { background: #fae0dc; border-color: #d58b81; }
+    .card.has-warning { box-shadow: inset 0 0 0 2px #cb796c; }
+    .card .status { display: inline-block; font-size: .9rem; font-weight: 750; border-radius: 8px; padding: .3rem .55rem; margin: 0 0 .7rem; }
+    .card.is-unconfirmed .status { color: #75400d; background: #ffdbaf; }
+    .card.is-taken .status { color: #075b42; background: #bce5ce; }
+    .card.is-not-taken .status { color: #86271f; background: #f6c6bf; }
     .card h2, .schedule-row strong, .summary-line { overflow-wrap: anywhere; }
     .card .time { font-size: .94rem; }
     .intro { margin: 1.4rem 0 1rem; }
@@ -484,7 +487,7 @@
       orderedReminders().forEach(function (entry) {
         var item = entry.item, index = entry.index;
         var card = element("article", "card");
-        if (currentStatus(item)) card.classList.add("is-" + currentStatus(item));
+        card.classList.add("is-" + (currentStatus(item) || "unconfirmed"));
         if (possibleAllergy(item.name)) card.classList.add("has-warning");
         card.dataset.index = String(index);
         var top = element("div", "card-top");
@@ -504,7 +507,8 @@
 
         var status = currentStatus(item);
         var occurrence = recordFor(item, dayKey());
-        if (occurrence && occurrence.status === "unconfirmed") card.appendChild(element("p", "status", "Unconfirmed · No response recorded"));
+        var statusLabel = status === "taken" ? "✓ Taken" : status === "not-taken" ? "✕ Not taken" : "Unconfirmed";
+        card.appendChild(element("p", "status", statusLabel));
         ["taken", "not-taken"].forEach(function (value) {
           var label = value === "taken" ? "✓ Taken" : "✕ Not taken";
           var control = button(label, function () { setStatus(item, value); }, value);
