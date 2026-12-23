@@ -120,6 +120,9 @@
     .calendar { background: #f1f8f3; border: 1px solid #c8dfd3; border-radius: 17px; padding: .8rem; margin-bottom: .8rem; }
     .calendar-head { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
     .calendar-head h2 { font-size: 1rem; margin: 0; text-align: center; }
+    .schedule-days { display: flex; gap: .5rem; margin: .4rem 0 .8rem; }
+    .schedule-days button { min-height: 44px; flex: 1; border: 1px solid #a9cbbc; border-radius: 12px; background: #fbfdfb; color: #176a57; font-weight: 700; }
+    .schedule-days button[aria-pressed="true"] { background: #087b66; color: white; }
     .calendar-nav:disabled { opacity: .45; cursor: default; }
     .calendar-nav { min-width: 44px; min-height: 44px; border: 1px solid #b6d2c5; border-radius: 10px; color: #176a57; background: #fbfdfb; font-size: 1.2rem; }
     .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
@@ -196,8 +199,12 @@
           <div id="calendar-day-items"></div>
         </section>
         </div>
-        <h2 class="schedule-heading">Daily reminder settings</h2>
-        <p class="sub">Changes here apply to the repeating daily schedule.</p>
+        <div class="schedule-days" aria-label="Choose schedule day">
+          <button id="schedule-day-today" type="button" aria-pressed="true">Today</button>
+          <button id="schedule-day-tomorrow" type="button" aria-pressed="false">Tomorrow</button>
+        </div>
+        <h2 class="schedule-heading" id="schedule-settings-title">Reminder settings</h2>
+        <p class="sub">Choose daily repeats or a reminder for this day only.</p>
         <div id="schedule-list"></div>
         <button class="add" id="add-reminder" type="button">＋ Add a reminder</button>
       </section>
@@ -271,7 +278,9 @@
     <form id="reminder-form">
       <h2 id="editor-title">Add a reminder</h2>
       <label>Medication <select id="medication" required></select></label>
-      <label>Daily time <input id="time" type="time" required></label>
+      <label>Reminder time <input id="time" type="time" required></label>
+      <label>Repeat <select id="repeat"><option value="daily">Every day</option><option value="once">Selected day only</option></select></label>
+      <p class="sub" id="editor-day"></p>
       <div class="dialog-actions">
         <button class="cancel" id="cancel" type="button">Cancel</button>
         <button class="add" type="submit">Save reminder</button>
@@ -301,10 +310,11 @@
     var summaryRetrievedAt = null;
     var immunizationRecords = null;
     var procedureRecords = null;
-    var editing = -1;
     var editor = byId("editor");
     var select = byId("medication");
     var timeInput = byId("time");
+    var repeatInput = byId("repeat");
+    var scheduleOffset = 0;
     var cards = byId("cards");
     function dateKey(date) {
       return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
@@ -313,12 +323,29 @@
     function makeSlot(name, time) {
       return { id: crypto.randomUUID(), name: name, time: time || "", repeat: "daily", effectiveFrom: new Date().toISOString() };
     }
+    function scheduleDay(offset) {
+      var day = new Date();
+      day.setHours(0, 0, 0, 0);
+      day.setDate(day.getDate() + offset);
+      return day;
+    }
+    function slotOnDay(slot, day) {
+      var key = dateKey(day);
+      if (slot.repeat === "once") return slot.date === key;
+      return dateKey(new Date(slot.effectiveFrom)) <= key;
+    }
+    function refreshReminders() {
+      var today = scheduleDay(0);
+      reminders = allSchedules.filter(function (slot) {
+        return options.indexOf(slot.name) >= 0 && slotOnDay(slot, today);
+      });
+    }
     function validTime(time) { return time === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(time); }
     function saveDemoData() {
       if (!storageAvailable || !storageKey) return;
       try {
         var schedules = allSchedules.map(function (slot) {
-          return { id: slot.id, name: slot.name, time: slot.time, repeat: "daily", effectiveFrom: slot.effectiveFrom };
+          return { id: slot.id, name: slot.name, time: slot.time, repeat: slot.repeat || "daily", date: slot.date || null, effectiveFrom: slot.effectiveFrom };
         });
         localStorage.setItem(storageKey, JSON.stringify({
           version: 1, schedules: schedules, responses: dailyRecords, checkedThrough: checkedThrough
@@ -353,9 +380,9 @@
         byId("save-status").textContent = "Saved demo settings could not be loaded. This session will not overwrite them.";
       }
       options.forEach(function (name) {
-        if (!allSchedules.some(function (slot) { return slot.name === name; })) allSchedules.push(makeSlot(name, ""));
+        if (!allSchedules.some(function (slot) { return slot.name === name && slot.repeat !== "once"; })) allSchedules.push(makeSlot(name, ""));
       });
-      reminders = allSchedules.filter(function (slot) { return options.indexOf(slot.name) >= 0; });
+      refreshReminders();
       reconcileRecords(new Date());
       saveDemoData();
     }
@@ -424,7 +451,7 @@
     }
     function reconcileRecords(now) {
       var changed = false;
-      reminders.forEach(function (item) {
+      allSchedules.filter(function (item) { return options.indexOf(item.name) >= 0; }).forEach(function (item) {
         if (!item.time) return;
         var effective = new Date(item.effectiveFrom);
         var start = new Date(effective);
@@ -435,6 +462,7 @@
         }
         start.setHours(0, 0, 0, 0);
         for (var day = new Date(start); day <= now; day.setDate(day.getDate() + 1)) {
+          if (!slotOnDay(item, day)) continue;
           var scheduled = scheduledDate(day, item.time);
           if (scheduled < effective || scheduled > now || recordFor(item, dateKey(day))) continue;
           dailyRecords.push(makeDailyRecord(item, day, scheduled));
@@ -562,8 +590,8 @@
       var today = new Date();
       today.setHours(0, 0, 0, 0);
       if (day >= today) {
-        reminders.forEach(function (slot) {
-          if (!slot.time || entries.some(function (entry) { return entry.slotId === slot.id; })) return;
+        allSchedules.filter(function (slot) { return options.indexOf(slot.name) >= 0; }).forEach(function (slot) {
+          if (!slot.time || !slotOnDay(slot, day) || entries.some(function (entry) { return entry.slotId === slot.id; })) return;
           var scheduled = scheduledDate(day, slot.time);
           if (scheduled < new Date(slot.effectiveFrom)) return;
           entries.push({ name: slot.name, time: slot.time, status: "scheduled", slotId: slot.id });
@@ -639,7 +667,11 @@
       renderCalendar();
     });
     function renderSchedule() {
-      byId("schedule-today").textContent = "Today · " + new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+      var day = scheduleDay(scheduleOffset);
+      byId("schedule-today").textContent = day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+      byId("schedule-day-today").setAttribute("aria-pressed", String(scheduleOffset === 0));
+      byId("schedule-day-tomorrow").setAttribute("aria-pressed", String(scheduleOffset === 1));
+      byId("schedule-settings-title").textContent = scheduleOffset ? "Tomorrow’s reminders" : "Today’s reminders";
       renderCalendar();
       var list = byId("schedule-list");
       list.textContent = "";
@@ -647,19 +679,22 @@
       options.forEach(function (name) {
         var group = element("section", "schedule-group");
         group.appendChild(element("h3", "", name));
-        orderedReminders().filter(function (entry) { return entry.item.name === name; }).forEach(function (entry) {
-          var item = entry.item, index = entry.index;
+        var slots = allSchedules.filter(function (slot) { return slot.name === name && slotOnDay(slot, day); });
+        slots.sort(function (a, b) { return (a.time || "99:99").localeCompare(b.time || "99:99"); });
+        slots.forEach(function (slot) {
           var row = element("div", "schedule-row");
-          row.append(element("span", "sub", formatTime(item.time)),
-            button(item.time ? "Edit time" : "Set time", function () { openEditor(index); }));
+          row.append(element("span", "sub", formatTime(slot.time) + " · " + (slot.repeat === "once" ? "This day only" : "Daily")),
+            button(slot.time ? "Edit time" : "Set time", function () { openEditor(slot); }));
           group.appendChild(row);
         });
-        var add = button("＋ Add another time", function () { openEditor(-1, name); }, "add-time");
+        var add = button("＋ Add another time", function () { openEditor(null, name); }, "add-time");
         add.setAttribute("aria-label", "Add another time for " + name);
         group.appendChild(add);
         list.appendChild(group);
       });
     }
+    byId("schedule-day-today").addEventListener("click", function () { scheduleOffset = 0; renderSchedule(); });
+    byId("schedule-day-tomorrow").addEventListener("click", function () { scheduleOffset = 1; renderSchedule(); });
     function conceptLabel(concept, fallback) {
       var coding = ((concept && concept.coding) || [])[0] || {};
       return (concept && concept.text) || coding.display || coding.code || fallback;
@@ -782,38 +817,55 @@
       renderHistory();
     });
     function render() { renderCards(); renderSchedule(); renderSummary(); renderHistory(); renderProgress(); renderNext(); }
-    function openEditor(index, presetName) {
-      editing = index;
+    var editingSlot = null;
+    var editorOffset = 0;
+    function openEditor(slot, presetName) {
+      editingSlot = slot || null;
+      editorOffset = scheduleOffset;
       select.textContent = "";
       options.forEach(function (name) {
         var option = element("option", "", name);
         option.value = name;
         select.appendChild(option);
       });
-      if (index >= 0) select.value = reminders[index].name;
+      if (slot) select.value = slot.name;
       else if (presetName && options.indexOf(presetName) >= 0) select.value = presetName;
-      select.disabled = index >= 0 || Boolean(presetName);
-      timeInput.value = index >= 0 ? reminders[index].time : "";
-      byId("editor-title").textContent = index >= 0 ? "Edit reminder time" : presetName ? "Add another time" : "Add a reminder";
+      select.disabled = Boolean(slot || presetName);
+      timeInput.value = slot ? slot.time : "";
+      repeatInput.value = slot ? (slot.repeat || "daily") : "daily";
+      repeatInput.disabled = Boolean(slot);
+      byId("editor-day").textContent = slot && slot.repeat !== "once" ? "Editing a daily reminder." :
+        scheduleDay(editorOffset).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+      byId("editor-title").textContent = slot ? "Edit reminder time" : presetName ? "Add another time" : "Add a reminder";
       editor.showModal();
     }
-    byId("add-reminder").addEventListener("click", function () { openEditor(-1); });
+    byId("add-reminder").addEventListener("click", function () { openEditor(null); });
     byId("cancel").addEventListener("click", function () { editor.close(); });
     byId("reminder-form").addEventListener("submit", function (event) {
       event.preventDefault();
       if (!select.value || !timeInput.value) return;
       reconcileRecords(new Date());
-      if (editing >= 0) {
-        if (reminders[editing].time !== timeInput.value) {
-          reminders[editing].time = timeInput.value;
-          reminders[editing].effectiveFrom = new Date().toISOString();
-          checkedThrough = reminders[editing].effectiveFrom;
+      if (editingSlot) {
+        if (editingSlot.time !== timeInput.value) {
+          var wasUnset = !editingSlot.time;
+          editingSlot.time = timeInput.value;
+          if (editingSlot.repeat !== "once") {
+            var start = new Date(editingSlot.effectiveFrom);
+            if (wasUnset && editorOffset) editingSlot.effectiveFrom = scheduleDay(1).toISOString();
+            else if (dateKey(start) <= dayKey()) editingSlot.effectiveFrom = new Date().toISOString();
+          }
         }
       } else {
+        var day = scheduleDay(editorOffset);
         var slot = makeSlot(select.value, timeInput.value);
+        slot.repeat = repeatInput.value;
+        if (slot.repeat === "once") {
+          slot.date = dateKey(day);
+          slot.effectiveFrom = day.toISOString();
+        } else if (editorOffset) slot.effectiveFrom = day.toISOString();
         allSchedules.push(slot);
-        reminders.push(slot);
       }
+      refreshReminders();
       saveDemoData();
       editor.close();
       render();
@@ -869,6 +921,7 @@
       var now = new Date();
       var day = dayKey();
       var time = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+      if (day !== lastDay) refreshReminders();
       var changed = reconcileRecords(now) || day !== lastDay;
       if (changed) {
         if (day !== lastDay && dateKey(calendarSelected) === lastDay) {
