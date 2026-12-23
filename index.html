@@ -121,6 +121,10 @@
     .calendar-key .sub { font-size: .74rem; }
     .calendar-day-list { margin: .5rem 0 1.1rem; }
     .calendar-day-list h2, .schedule-heading { font-size: 1.05rem; margin: .7rem 0 .3rem; }
+    .schedule-group { border: 1px solid #c8dfd3; border-radius: 15px; padding: .75rem; margin: .7rem 0; background: #fbfdfb; }
+    .schedule-group h3 { font-size: 1rem; margin: .2rem 0; overflow-wrap: anywhere; }
+    .schedule-group .schedule-row { padding: .45rem 0; }
+    .add-time { min-height: 44px; border: 0; background: transparent; color: #176a57; font-weight: 750; padding: .4rem .15rem; text-align: left; }
   </style>
 </head>
 <body>
@@ -597,13 +601,21 @@
       renderCalendar();
       var list = byId("schedule-list");
       list.textContent = "";
-      orderedReminders().forEach(function (entry) {
-        var item = entry.item, index = entry.index;
-        var row = element("div", "schedule-row");
-        var label = element("div");
-        label.append(element("strong", "", item.name), element("p", "sub", formatTime(item.time)));
-        row.append(label, button(item.time ? "Edit time" : "Set time", function () { openEditor(index); }));
-        list.appendChild(row);
+      if (!options.length) list.appendChild(element("p", "sub", "No medication records available."));
+      options.forEach(function (name) {
+        var group = element("section", "schedule-group");
+        group.appendChild(element("h3", "", name));
+        orderedReminders().filter(function (entry) { return entry.item.name === name; }).forEach(function (entry) {
+          var item = entry.item, index = entry.index;
+          var row = element("div", "schedule-row");
+          row.append(element("span", "sub", formatTime(item.time)),
+            button(item.time ? "Edit time" : "Set time", function () { openEditor(index); }));
+          group.appendChild(row);
+        });
+        var add = button("＋ Add another time", function () { openEditor(-1, name); }, "add-time");
+        add.setAttribute("aria-label", "Add another time for " + name);
+        group.appendChild(add);
+        list.appendChild(group);
       });
     }
     function conceptLabel(concept, fallback) {
@@ -683,7 +695,7 @@
       byId("next-reminder").textContent = upcoming ? upcoming.name + " · " + formatTime(todayTime(upcoming)) : "No upcoming reminder today";
     }
     function render() { renderCards(); renderSchedule(); renderSummary(); renderProgress(); renderNext(); }
-    function openEditor(index) {
+    function openEditor(index, presetName) {
       editing = index;
       select.textContent = "";
       options.forEach(function (name) {
@@ -692,9 +704,10 @@
         select.appendChild(option);
       });
       if (index >= 0) select.value = reminders[index].name;
-      select.disabled = index >= 0;
+      else if (presetName && options.indexOf(presetName) >= 0) select.value = presetName;
+      select.disabled = index >= 0 || Boolean(presetName);
       timeInput.value = index >= 0 ? reminders[index].time : "";
-      byId("editor-title").textContent = index >= 0 ? "Edit reminder time" : "Add a reminder";
+      byId("editor-title").textContent = index >= 0 ? "Edit reminder time" : presetName ? "Add another time" : "Add a reminder";
       editor.showModal();
     }
     byId("add-reminder").addEventListener("click", function () { openEditor(-1); });
