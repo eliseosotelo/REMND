@@ -52,6 +52,13 @@
     .dialog-actions { display: flex; gap: .65rem; align-items: center; }
     .dialog-actions .add { margin: 0; }
     .cancel { border: 0; background: transparent; color: #526c64; padding: .7rem; }
+    .delete-reminder { width: 100%; margin-top: .6rem; border: 1px solid #c36a61; border-radius: 12px; background: #fff8f6; color: #87251e; min-height: 44px; font-weight: 750; }
+    .delete-confirmation { margin-top: .8rem; padding: .85rem; border: 1px solid #d58b81; border-radius: 14px; background: #fff2ef; }
+    .delete-confirmation p { color: #63221c; line-height: 1.45; margin: 0 0 .75rem; }
+    .delete-confirmation-actions { display: flex; gap: .6rem; }
+    .delete-confirmation-actions button { min-height: 44px; flex: 1; border-radius: 10px; padding: .55rem; font-weight: 750; }
+    .keep-reminder { border: 1px solid #a9cbbc; background: white; color: #176a57; }
+    .confirm-delete { border: 0; background: #a02c23; color: white; }
     @media (max-width: 540px) {
       .app { width: 100%; margin: 0; border-radius: 0; min-height: 100dvh; display: flex; flex-direction: column; }
       .content { flex: 1; padding: 1.35rem 1.15rem; }
@@ -281,9 +288,17 @@
       <label>Reminder time <input id="time" type="time" required></label>
       <label>Repeat <select id="repeat"><option value="daily">Every day</option><option value="once">Selected day only</option></select></label>
       <p class="sub" id="editor-day"></p>
-      <div class="dialog-actions">
+      <div class="dialog-actions" id="editor-actions">
         <button class="cancel" id="cancel" type="button">Cancel</button>
         <button class="add" type="submit">Save reminder</button>
+      </div>
+      <button class="delete-reminder" id="delete-reminder" type="button" hidden>Delete reminder</button>
+      <div class="delete-confirmation" id="delete-confirmation" role="group" aria-label="Confirm deleting reminder" hidden>
+        <p id="delete-message"></p>
+        <div class="delete-confirmation-actions">
+          <button class="keep-reminder" id="keep-reminder" type="button">Keep reminder</button>
+          <button class="confirm-delete" id="confirm-delete" type="button">Delete reminder</button>
+        </div>
       </div>
     </form>
   </dialog>
@@ -837,8 +852,37 @@
       byId("editor-day").textContent = slot && slot.repeat !== "once" ? "Editing a daily reminder." :
         scheduleDay(editorOffset).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
       byId("editor-title").textContent = slot ? "Edit reminder time" : presetName ? "Add another time" : "Add a reminder";
+      byId("delete-confirmation").hidden = true;
+      byId("editor-actions").hidden = false;
+      byId("delete-reminder").hidden = !slot;
       editor.showModal();
     }
+    byId("delete-reminder").addEventListener("click", function () {
+      if (!editingSlot) return;
+      var repeat = editingSlot.repeat || "daily";
+      byId("delete-message").textContent = repeat === "once"
+        ? "Delete this reminder for the selected day? Past History entries will stay."
+        : "Delete this daily reminder from the schedule? Past History entries will stay.";
+      byId("delete-reminder").hidden = true;
+      byId("editor-actions").hidden = true;
+      byId("delete-confirmation").hidden = false;
+      byId("keep-reminder").focus();
+    });
+    byId("keep-reminder").addEventListener("click", function () {
+      byId("delete-confirmation").hidden = true;
+      byId("editor-actions").hidden = false;
+      byId("delete-reminder").hidden = !editingSlot;
+      byId("delete-reminder").focus();
+    });
+    byId("confirm-delete").addEventListener("click", function () {
+      if (!editingSlot) return;
+      allSchedules = allSchedules.filter(function (slot) { return slot !== editingSlot; });
+      editingSlot = null;
+      refreshReminders();
+      saveDemoData();
+      editor.close();
+      render();
+    });
     byId("add-reminder").addEventListener("click", function () { openEditor(null); });
     byId("cancel").addEventListener("click", function () { editor.close(); });
     byId("reminder-form").addEventListener("submit", function (event) {
