@@ -15,13 +15,26 @@ REMND is a mobile-friendly medication reminder demo. It displays a synthetic pat
 
 ## How to launch
 
-1. Open [REMND](https://eliseosotelo.github.io/REMND/). The welcome screen appears first.
-2. Select **Continue to sign in**. REMND opens the SMART Health IT launch page in the browser.
-3. In the launch page, select a synthetic patient who has medication records. The available patient choices can change, so choose one that shows medication information in the demo.
-4. Complete the launch or authorization steps shown by SMART Health IT. These steps connect REMND to the selected demo patient.
-5. After the patient data loads, REMND opens the **Today** screen. The medication cards show the medication names and scheduled times when available.
+1. Open [REMND](https://eliseosotelo.github.io/REMND/). The welcome screen should say **Welcome to REMND**.
+2. Select **Continue to sign in**. REMND opens the SMART Health IT R4 simulator's **Patient Login** page.
+3. In the **Patient** menu, select a synthetic patient. The patient options can change. Choose one with medication records for the full demo.
+4. The simulator shows a demonstration password. No personal account or password is needed. Select **Login**.
+5. The simulator returns to REMND and completes the SMART authorization. The **Today** screen should appear with the selected patient's medication cards when medication records are available.
+6. If the screen reports that medication records are empty or unavailable, return to the launch page and repeat the steps with another synthetic patient.
 
-If the patient has no medication records, REMND displays an empty-state message. Return to the launch page and choose a different synthetic patient with medication data.
+### SMART launch settings
+
+The app is configured in `launch.html`. Reviewers do not need to enter configuration values manually.
+
+- **Sandbox:** SMART Health IT R4 simulator.
+- **Launch mode:** Patient standalone. The app requests `launch/patient`, and the simulator displays its Patient Login page.
+- **Public client ID:** `my_web_app`.
+- **FHIR base URL:** The SMART R4 simulator URL is assembled in `launch.html` from encoded simulator launch options.
+- **Redirect URI:** `https://eliseosotelo.github.io/REMND/index.html`. The code uses the relative value `index.html`, which the SMART client resolves to this address.
+- **Requested scopes:** `launch/patient`, `openid`, `fhirUser`, and read access for `Patient`, `MedicationRequest`, `AllergyIntolerance`, `Immunization`, and `Procedure`.
+- **Client library:** `fhirclient@3.0.1`, loaded from jsDelivr.
+
+The client ID and launch settings are public app configuration. The app does not contain a client secret.
 
 ## How to use
 
@@ -30,55 +43,71 @@ If the patient has no medication records, REMND displays an empty-state message.
 1. Select **Today** from the bottom navigation.
 2. Read each card for the medication name and reminder time.
 3. Check the card color and written status. Orange means **Unconfirmed**, green means **Taken**, and red means **Not taken**. Unconfirmed means no response has been recorded.
-4. To record a response, select **✓ Taken** or **✕ Not taken** on that medication's card.
+4. Select **✓ Taken** or **✕ Not taken** on the medication card to record your response.
 5. If you select the wrong response, choose **Undo** on that card and record the correct response.
-6. The daily progress and next reminder are shown above the medication cards when that information is available.
+6. Daily progress and the next reminder appear above the medication cards when available.
 
 ### Set or change a reminder
 
 1. Select **Schedule** from the bottom navigation.
-2. Select **Today** or **Tomorrow** to choose the day you want to plan.
+2. Select **Today** or **Tomorrow** to choose the day.
 3. Find the medication. Select **Set time** if it has no reminder time, or **Edit time** to change a listed reminder.
-4. To add another reminder time for the same medication, select **＋ Add another time** under its name.
-5. Choose a medication, set the reminder time, and choose **Every day** or **Selected day only**.
+4. Select **＋ Add another time** under a medication to add an additional reminder for it.
+5. Set the time and choose **Every day** or **Selected day only**.
 6. Select **Save reminder**. Select **Cancel** to close the form without saving.
-7. Select **View calendar** to see the month and the reminders on a selected date. Choose a date to view its entries, use the month arrows to move between months, and select **Hide calendar** when finished.
+7. Select **View calendar** to see reminders by date. Use the month arrows to change months and select a date to see its entries. Select **Hide calendar** to close it.
 
-### Review medication history and health information
+### Review history and health information
 
 1. Select **History** to review saved medication entries one day at a time.
-2. Use the **‹** and **›** buttons to move to the previous or next day. The next-day arrow is disabled when viewing today. Select **Return to today** after browsing older dates.
+2. Use **‹** and **›** to move between days. The next-day arrow is disabled when viewing today. Select **Return to today** after browsing earlier dates.
 3. Select **Health Summary** to view the selected patient's name and available information.
-4. Expand **Medications**, **Allergies**, **Immunizations**, or **Procedures & surgical history** to view records. Select a section heading again to collapse it.
+4. Expand **Medications**, **Allergies**, **Immunizations**, or **Procedures & surgical history** to view records.
 
 ### View the allergy example
 
 1. Select **Today**, then select **Demo Preview**.
-2. Review the fictional medication card and red-triangle warning.
-3. Select **Exit Preview** to return to the app. The example does not change the selected patient's records.
+2. Review the fictional medication card and red triangle.
+3. Select **Exit Preview** to return to the app. This example does not change the patient's records.
 
-## Saving your demo changes
+## Requirement 1 — Working app and clear purpose
 
-Reminder schedules and patient responses are saved in browser storage for the selected demo patient. They appear again when you return to that patient in the same browser. Clearing browser data can remove them. The app displays a message if browser storage is unavailable.
+REMND is a mobile-friendly medication reminder demo for patients. It displays medication orders for the patient selected in the SMART simulator. Patients can set reminder times, record whether they took a medication, and review their saved responses.
 
-## Data and implementation
+The starter app launched an existing SMART workflow. REMND adds the patient-facing Today, Schedule, History, and Health Summary screens, reminder scheduling, dose-response tracking, and a possible medication-allergy warning.
 
-The app uses the starter's patient context to retrieve `MedicationRequest`, `AllergyIntolerance`, `Immunization` and `Procedure` records. It also reads the patient record for the summary name and date of birth. Medication names populate the cards and editor. Health Summary displays available reactions, dates and record statuses where provided. The view retrieval time is shown on the profile.
+## Requirement 2 — FHIR data retrieval and use
 
-The page requests up to 20 medication orders and 100 records per other resource in the first result pages. It does not follow additional pages. Medication orders may include historical records and are not a verified current medication list. Procedure records can include nonsurgical care. Empty results and unavailable records do not establish a complete medical history.
+After SMART authorization, the app gets the selected patient ID from the launch context. It reads that patient's `Patient` record and requests these FHIR resources, filtering each search by the same patient ID:
 
-The starter's `launch.html` handles the standalone launch. The return page uses the SMART client before requesting patient data.
+- `MedicationRequest?patient=<patient-id>&_count=20` supplies medication names for Today, Schedule, and Health Summary.
+- `AllergyIntolerance?patient=<patient-id>&_count=100` supplies allergy information for Health Summary and the possible allergy warning.
+- `Immunization?patient=<patient-id>&_count=100` supplies immunization entries for Health Summary.
+- `Procedure?patient=<patient-id>&_count=100` supplies procedure entries for Health Summary.
 
-## Limitations
+The returned medication display uses the name in the medication codeable concept or the display text in a medication reference when available. The warning compares medication codes with allergy codes when both records provide codes. Browser-saved reminder times and patient responses are demo data, not FHIR records.
 
-For the synthetic demo, schedules and dated responses are saved in browser storage for each demo patient. A response records the scheduled time, the patient's selection and the time they responded. Scheduled times that pass without a response are recorded as Unconfirmed when REMND is open or next opened. Unconfirmed never means Not taken.
+The app reads only the first result page for each search. Medication orders can include historical records and are not confirmed as a current medication list. Procedure records can describe nonsurgical care. An empty result or unavailable resource does not establish a complete history.
 
-The calendar displays saved entries and previews scheduled reminders for future dates. You create or change reminders in Schedule by selecting Today or Tomorrow.
+## Requirement 3 — SMART workflow and settings
 
-Saved data is local to this browser and can be lost if browser data is cleared. If storage is unavailable, REMND displays a message and changes last only for the open session. History is read-only. Physician sharing is not available yet.
+The SMART workflow begins in `launch.html`. It calls `FHIR.oauth2.authorize()` with the public client ID, the R4 simulator FHIR base URL, patient standalone scopes, and the app's redirect page. After the sandbox returns to `index.html`, `FHIR.oauth2.ready()` completes the authorization and provides the patient context used for the FHIR requests.
 
-Reminders appear while the page is open. REMND does not send background notifications, verify medication intake or provide dosing advice.
+The app loads `fhirclient@3.0.1` from jsDelivr. The simulator and public configuration values are listed under [SMART launch settings](#smart-launch-settings). The repository contains no client secret.
 
-The red triangle appears for a possible exact code match with a confirmed, active medication allergy. The check does not resolve medication references, compare free text or detect cross-reactivity. Missing records or codes can prevent a match. An unmarked card does not establish that a medication is safe.
+## Requirement 4 — Accurate and understandable information
 
-This is an educational demo using synthetic data only. Do not add real patient information, passwords, access tokens or secrets to repository files or screenshots.
+The app gives each medication response both a color and a written label. Unconfirmed means there is no recorded response; it does not mean Not taken. Patients can undo a response if they select the wrong button.
+
+Unavailable or empty data is shown as such. The Health Summary displays available patient information and resource entries, and its contents may be incomplete. The medication-allergy warning is labelled as a possible match. It checks a limited exact code match and does not resolve medication references, compare free text, or detect cross-reactivity. An unmarked medication card does not establish that a medication is safe.
+
+## Requirement 5 — Responsible development
+
+This is an educational demo. Use synthetic SMART sandbox patients only. Do not put real patient information, passwords, access tokens, or secrets in the repository or screenshots.
+
+Reminder schedules and patient responses are saved in browser storage for the selected demo patient. The data stays in that browser and may be lost if browser data is cleared. REMND is not a verified medication list, does not verify medication intake, and does not provide dosing advice.
+
+## Requirement 6 — “Kill the Clipboard”
+
+Not applicable. REMND does not include a feature that transfers patient information through a clipboard.
+
