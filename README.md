@@ -51,10 +51,10 @@ The client ID and launch settings are public app configuration. The app does not
 
 1. Select **Schedule** from the bottom navigation.
 2. Select **Today** or **Tomorrow** to choose the day.
-3. Find the medication. Select **Set time** if it has no reminder time, or **Edit time** to change a listed reminder.
+3. Find the medication. Select **Set time** if it has no reminder time, or **Edit time** to change or remove a listed reminder.
 4. Select **＋ Add another time** under a medication to add an additional reminder for it.
 5. Set the time and choose **Every day** or **Selected day only**.
-6. Select **Save reminder**. Select **Cancel** to close the form without saving.
+6. Select **Save reminder**. Select **Cancel** to close the form without saving. To remove a reminder, select **Edit time**, then **Delete reminder**. Review the confirmation and select **Delete reminder** again. Select **Keep reminder** to cancel the deletion. Past History entries remain.
 7. Select **View calendar** to see reminders by date. Use the month arrows to change months and select a date to see its entries. Select **Hide calendar** to close it.
 
 ### Review history and health information
@@ -74,7 +74,7 @@ The client ID and launch settings are public app configuration. The app does not
 
 REMND is a mobile-friendly medication reminder demo for patients. It displays medication orders for the patient selected in the SMART simulator. Patients can set reminder times, record whether they took a medication, and review their saved responses.
 
-The starter app launched an existing SMART workflow. REMND adds the patient-facing Today, Schedule, History, and Health Summary screens, reminder scheduling, dose-response tracking, and a possible medication-allergy warning.
+The starter app launched an existing SMART workflow. REMND adds the patient-facing Today, Schedule, History, and Health Summary screens, reminder scheduling and deletion, dose-response tracking, and a possible medication-allergy warning.
 
 ## Requirement 2 — FHIR data retrieval and use
 
@@ -105,7 +105,7 @@ Unavailable or empty data is shown as such. The Health Summary displays availabl
 
 This is an educational demo. Use synthetic SMART sandbox patients only. Do not put real patient information, passwords, access tokens, or secrets in the repository or screenshots.
 
-Reminder schedules and patient responses are saved in browser storage for the selected demo patient. The data stays in that browser and may be lost if browser data is cleared. REMND is not a verified medication list, does not verify medication intake, and does not provide dosing advice.
+Reminder schedules and patient responses are saved in browser storage for the selected demo patient. Deleting a reminder removes it from the future schedule and keeps its past History entries. The data stays in that browser and may be lost if browser data is cleared. REMND is not a verified medication list, does not verify medication intake, and does not provide dosing advice.
 
 ## Requirement 6 — “Kill the Clipboard”
 
