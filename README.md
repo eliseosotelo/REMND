@@ -16,19 +16,50 @@ REMND is a mobile-friendly medication reminder demo. It displays a synthetic pat
 ## How to launch
 
 1. Open [REMND](https://eliseosotelo.github.io/REMND/). The welcome screen appears first.
-2. Select **Continue to sign in** and use the starter's standalone launch with the [SMART Health IT sandbox](https://launch.smarthealthit.org/). Choose a synthetic patient with medication records.
-3. When the demo data loads, the dashboard opens with the patient's medication cards.
+2. Select **Continue to sign in**. REMND opens the SMART Health IT launch page in the browser.
+3. In the launch page, select a synthetic patient who has medication records. The available patient choices can change, so choose one that shows medication information in the demo.
+4. Complete the launch or authorization steps shown by SMART Health IT. These steps connect REMND to the selected demo patient.
+5. After the patient data loads, REMND opens the **Today** screen. The medication cards show the medication names and scheduled times when available.
 
-If medication records are empty or unavailable, the page displays a message.
+If the patient has no medication records, REMND displays an empty-state message. Return to the launch page and choose a different synthetic patient with medication data.
 
 ## How to use
 
-1. In **Schedule**, select **Set time** for a medication, choose a daily time and select **Save reminder**.
-2. In **Today**, select **✓ Taken** or **✕ Not taken** to record a status. Use **Undo** to correct a selection.
-3. Open **Schedule** to manage reminder times. Select **View calendar** to choose a date and **Hide calendar** to close it. Past dates show saved entries where available, and future dates preview the repeating daily schedule. Choose **Today** or **Tomorrow**, then edit a time or select **＋ Add another time** under a medication. Choose **Every day** or **Selected day only** when adding a reminder. The form opens with that medication already selected. Saved settings appear again for the same demo patient on this browser.
-4. Open **History** to review recorded responses by day. Use the previous and next arrows to move between days, or select **Return to today**.
-5. Open **Health Summary** to see the patient profile. Expand each section to view its records.
-6. In **Today**, select **Demo Preview** to view the fictional red-triangle example. Select **Exit Preview** to close it. The example is separate from the patient's records.
+### Review today's medications
+
+1. Select **Today** from the bottom navigation.
+2. Read each card for the medication name and reminder time.
+3. Check the card color and written status. Orange means **Unconfirmed**, green means **Taken**, and red means **Not taken**. Unconfirmed means no response has been recorded.
+4. To record a response, select **✓ Taken** or **✕ Not taken** on that medication's card.
+5. If you select the wrong response, choose **Undo** on that card and record the correct response.
+6. The daily progress and next reminder are shown above the medication cards when that information is available.
+
+### Set or change a reminder
+
+1. Select **Schedule** from the bottom navigation.
+2. Select **Today** or **Tomorrow** to choose the day you want to plan.
+3. Find the medication. Select **Set time** if it has no reminder time, or **Edit time** to change a listed reminder.
+4. To add another reminder time for the same medication, select **＋ Add another time** under its name.
+5. Choose a medication, set the reminder time, and choose **Every day** or **Selected day only**.
+6. Select **Save reminder**. Select **Cancel** to close the form without saving.
+7. Select **View calendar** to see the month and the reminders on a selected date. Choose a date to view its entries, use the month arrows to move between months, and select **Hide calendar** when finished.
+
+### Review medication history and health information
+
+1. Select **History** to review saved medication entries one day at a time.
+2. Use the **‹** and **›** buttons to move to the previous or next day. The next-day arrow is disabled when viewing today. Select **Return to today** after browsing older dates.
+3. Select **Health Summary** to view the selected patient's name and available information.
+4. Expand **Medications**, **Allergies**, **Immunizations**, or **Procedures & surgical history** to view records. Select a section heading again to collapse it.
+
+### View the allergy example
+
+1. Select **Today**, then select **Demo Preview**.
+2. Review the fictional medication card and red-triangle warning.
+3. Select **Exit Preview** to return to the app. The example does not change the selected patient's records.
+
+## Saving your demo changes
+
+Reminder schedules and patient responses are saved in browser storage for the selected demo patient. They appear again when you return to that patient in the same browser. Clearing browser data can remove them. The app displays a message if browser storage is unavailable.
 
 ## Data and implementation
 
@@ -42,7 +73,7 @@ The starter's `launch.html` handles the standalone launch. The return page uses 
 
 For the synthetic demo, schedules and dated responses are saved in browser storage for each demo patient. A response records the scheduled time, the patient's selection and the time they responded. Scheduled times that pass without a response are recorded as Unconfirmed when REMND is open or next opened. Unconfirmed never means Not taken.
 
-Calendar dates display saved entries or a preview of the current daily schedule. Future entries can change when the schedule changes. The calendar does not create one-off schedules.
+The calendar displays saved entries and previews scheduled reminders for future dates. You create or change reminders in Schedule by selecting Today or Tomorrow.
 
 Saved data is local to this browser and can be lost if browser data is cleared. If storage is unavailable, REMND displays a message and changes last only for the open session. History is read-only. Physician sharing is not available yet.
 
