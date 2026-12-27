@@ -287,6 +287,7 @@
   <dialog id="physician-report" class="report-dialog" aria-labelledby="report-title">
     <h2 id="report-title">Physician medication report</h2>
     <p id="report-patient"></p>
+    <p class="sub" id="report-range"></p>
     <p class="sub" id="report-created"></p>
     <p class="sub">Patient reported · Saved in this browser</p>
     <div id="report-entries"></div>
@@ -834,14 +835,27 @@
       var list = byId("report-entries");
       list.textContent = "";
       var records = dailyRecords.filter(function (record) { return record.date <= dayKey(); });
-      var dates = Array.from(new Set(records.map(function (record) { return record.date; }))).sort().reverse();
-      if (!dates.length) list.appendChild(element("p", "sub", "No medication history recorded yet."));
+      var recordedDates = Array.from(new Set(records.map(function (record) { return record.date; }))).sort();
+      var dates = [];
+      var today = scheduleDay(0);
+      var dateFormat = { month: "short", day: "numeric", year: "numeric" };
+      if (recordedDates.length) {
+        var first = recordedDates[0].split("-").map(Number);
+        var cursor = new Date(first[0], first[1] - 1, first[2]);
+        byId("report-range").textContent = cursor.toLocaleDateString(undefined, dateFormat) + " – " + today.toLocaleDateString(undefined, dateFormat);
+        for (; cursor <= today; cursor.setDate(cursor.getDate() + 1)) dates.push(dateKey(cursor));
+      } else {
+        byId("report-range").textContent = "Through " + today.toLocaleDateString(undefined, dateFormat);
+        list.appendChild(element("p", "sub", "No medication history recorded yet."));
+      }
       dates.forEach(function (date) {
         var parts = date.split("-").map(Number);
         var day = new Date(parts[0], parts[1] - 1, parts[2]);
         var group = element("section", "report-day");
         group.appendChild(element("h3", "", day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })));
-        records.filter(function (record) { return record.date === date; }).sort(function (a, b) {
+        var dayRecords = records.filter(function (record) { return record.date === date; });
+        if (!dayRecords.length) group.appendChild(element("p", "sub", "No entries recorded."));
+        dayRecords.sort(function (a, b) {
           return (a.scheduledTime || "99:99").localeCompare(b.scheduledTime || "99:99");
         }).forEach(function (record) {
           var entry = element("div", "report-entry");
