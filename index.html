@@ -187,7 +187,6 @@
         <div class="intro">
           <p class="eyebrow" id="today"></p>
           <h1>Your medicines for <span>today</span></h1>
-          <p class="sub">Demo medication orders. Set or edit reminder times in Schedule.</p>
         </div>
         <div class="progress-box" aria-live="polite">
           <div class="progress-label"><strong>Daily progress</strong><span id="progress-label"></span></div>
@@ -224,13 +223,11 @@
           <button id="schedule-day-tomorrow" type="button" aria-pressed="false">Tomorrow</button>
         </div>
         <h2 class="schedule-heading" id="schedule-settings-title">Reminder settings</h2>
-        <p class="sub">Choose daily repeats or a reminder for this day only.</p>
         <div id="schedule-list"></div>
         <button class="add" id="add-reminder" type="button">＋ Add a reminder</button>
       </section>
       <section class="panel" id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
         <div class="intro"><p class="eyebrow">Past reminders</p><h1>Medication <span>history</span></h1></div>
-        <p class="sub">Review your recorded medication responses by day. Unconfirmed means no response was recorded.</p>
         <div class="calendar-head">
           <button class="calendar-nav" id="history-prev" type="button" aria-label="Previous day">‹</button>
           <h2 id="history-date" aria-live="polite"></h2>
@@ -239,7 +236,6 @@
         <button class="calendar-toggle" id="history-today" type="button">Return to today</button>
         <div id="history-list"></div>
         <button class="calendar-toggle" id="open-physician-report" type="button">View physician report</button>
-        <p class="sub">This demo history is saved in this browser for the selected patient.</p>
       </section>
       <section class="panel" id="panel-summary" role="tabpanel" aria-labelledby="tab-summary" hidden>
         <div class="intro"><p class="eyebrow">Patient overview</p><h1>Health <span>summary</span></h1></div>
@@ -256,7 +252,6 @@
         <details class="summary-section">
           <summary>Allergies</summary>
           <div id="summary-allergies"></div>
-          <p class="sub">Records may include historical, unconfirmed or refuted entries.</p>
         </details>
         <details class="summary-section">
           <summary>Immunizations</summary>
@@ -265,12 +260,9 @@
         <details class="summary-section">
           <summary>Procedures &amp; surgical history</summary>
           <div id="summary-procedures"></div>
-          <p class="sub">Procedure records may include nonsurgical care.</p>
         </details>
-        <p class="sub">This summary is for the selected demo record. It may be incomplete.</p>
       </section>
-      <p class="note" id="save-status" role="status">Loading demo settings…</p>
-      <p class="note">Reminders appear while this page is open. Demo data stays in this browser.</p>
+      <p class="note" id="save-status" role="status" hidden></p>
     </div>
     <nav class="tabs" role="tablist" aria-label="REMND sections">
       <button type="button" role="tab" id="tab-today" aria-controls="panel-today" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 8-8a5 5 0 0 1 8 8l-8 8a5 5 0 0 1-8-8Z M8 8l8 8"/></svg>Today</button>
@@ -299,7 +291,7 @@
     <h2 id="report-title">Physician medication report</h2>
     <p id="report-patient"></p>
     <p class="sub" id="report-created"></p>
-    <p class="sub">Patient reported medication responses saved in this browser. Unconfirmed means no response was recorded.</p>
+    <p class="sub">Patient reported · Saved in this browser</p>
     <div id="report-entries"></div>
     <div class="report-actions">
       <button class="cancel" id="close-physician-report" type="button">Close</button>
@@ -390,10 +382,11 @@
         localStorage.setItem(storageKey, JSON.stringify({
           version: 1, schedules: schedules, responses: dailyRecords, checkedThrough: checkedThrough
         }));
-        byId("save-status").textContent = "Demo schedules and responses saved on this browser.";
+        byId("save-status").hidden = true;
       } catch (error) {
         storageAvailable = false;
         byId("save-status").textContent = "Browser storage is unavailable. Changes will last only until this page closes.";
+        byId("save-status").hidden = false;
       }
     }
     function loadDemoData(patientId) {
@@ -418,6 +411,7 @@
       } catch (error) {
         storageAvailable = false;
         byId("save-status").textContent = "Saved demo settings could not be loaded. This session will not overwrite them.";
+        byId("save-status").hidden = false;
       }
       options.forEach(function (name) {
         if (!allSchedules.some(function (slot) { return slot.name === name && slot.repeat !== "once"; })) allSchedules.push(makeSlot(name, ""));
@@ -1010,9 +1004,8 @@
       var items = ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
       medicationRecords = items;
       allergyRecords = bundles[1] ? (bundles[1].entry || []).map(function (entry) { return entry.resource; }).filter(Boolean) : null;
-      byId("allergy-note").textContent = allergyRecords === null
-        ? "Allergy records could not be loaded. Warnings are unavailable."
-        : "Warnings check exact codes for confirmed active medication allergies only. An unmarked card does not establish safety.";
+      byId("allergy-note").textContent = allergyRecords === null ? "Allergy records unavailable." : "";
+      byId("allergy-note").hidden = allergyRecords !== null;
       options = items.map(medicationName).filter(function (name, index, all) { return all.indexOf(name) === index; });
       loadDemoData(demoPatientId);
       byId("welcome-screen").hidden = true;
