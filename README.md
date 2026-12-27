@@ -6,7 +6,7 @@ REMND is a mobile-friendly medication reminder demo. It displays a synthetic pat
 
 - **Today** — medication cards, daily progress, the next reminder and large status buttons.
 - **Schedule** — manage today’s and tomorrow’s reminders, choose daily or selected-day repeats, and optionally open the monthly calendar.
-- **History** — review saved medication responses one day at a time.
+- **History** — review saved medication responses one day at a time or open a read only physician medication report.
 - **Health Summary** — view patient information and expandable medication, allergy, immunization and procedure sections.
 - **Possible allergy warning** — a red triangle appears for a limited exact coded match.
 - **Demo Preview** — open a fictional allergy warning example without changing patient records.
@@ -64,6 +64,15 @@ The client ID and launch settings are public app configuration. The app does not
 3. Select **Health Summary** to view the selected patient's name and available information.
 4. Expand **Medications**, **Allergies**, **Immunizations**, or **Procedures & surgical history** to view records.
 
+### Open the physician medication report
+
+1. Select **History** from the bottom navigation.
+2. Select **View physician report**.
+3. Review the medication names, dates, scheduled times and responses. **Unconfirmed** means no response was recorded.
+4. Select **Print report** if you want to use the browser’s print options, or **Close** to return to History.
+
+The report is read only and reflects the history saved in the current browser when opened. It does not send data to a physician or update the FHIR server. Reopen it to see later responses.
+
 ### View the allergy example
 
 1. Select **Today**, then select **Demo Preview**.
@@ -74,7 +83,7 @@ The client ID and launch settings are public app configuration. The app does not
 
 REMND is a mobile-friendly medication reminder demo for patients. It displays medication orders for the patient selected in the SMART simulator. Patients can set reminder times, record whether they took a medication, and review their saved responses.
 
-The starter app launched an existing SMART workflow. REMND adds the patient-facing Today, Schedule, History, and Health Summary screens, reminder scheduling and deletion, dose-response tracking, and a possible medication-allergy warning.
+The starter app launched an existing SMART workflow. REMND adds the patient-facing Today, Schedule, History, and Health Summary screens, reminder scheduling and deletion, dose-response tracking, a possible medication-allergy warning, and a read only physician medication report.
 
 ## Requirement 2 — FHIR data retrieval and use
 
