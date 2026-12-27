@@ -70,8 +70,6 @@
     .card-actions button[aria-pressed="true"] { background: #d3efdf; border-radius: 10px; }
     .card-actions .not-taken { color: #a02c23; }
     .card-actions .taken { color: #087b55; }
-    .next-box { display: flex; align-items: center; gap: .7rem; border: 1px solid #c5ddcf; border-radius: 15px; padding: .7rem .9rem; margin-bottom: 1rem; background: white; }
-    .next-box > span { color: #087b66; font-size: 1.7rem; }
     .progress-box { background: #e2f3e8; padding: 1rem; border-radius: 16px; margin-bottom: 1rem; }
     .progress-label { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; font-size: .9rem; }
     .progress-track { background: #c6e2d2; height: 9px; border-radius: 10px; overflow: hidden; margin-top: .55rem; }
@@ -192,7 +190,6 @@
           <div class="progress-label"><strong>Daily progress</strong><span id="progress-label"></span></div>
           <div class="progress-track" id="progress-track" role="progressbar" aria-label="Taken reminders" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-fill"></div></div>
         </div>
-        <div class="next-box"><span aria-hidden="true">◷</span><div><p class="sub">Next reminder</p><strong id="next-reminder"></strong></div></div>
         <p class="sub" id="allergy-note"></p>
         <div class="cards" id="cards"></div>
         <button class="preview-button" id="open-allergy-preview" type="button">Demo Preview</button>
@@ -798,13 +795,6 @@
       byId("progress-fill").style.width = percent + "%";
       byId("progress-track").setAttribute("aria-valuenow", String(percent));
     }
-    function renderNext() {
-      var now = new Date();
-      var time = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
-      var upcoming = reminders.filter(function (item) { return todayTime(item) && todayTime(item) >= time && !currentStatus(item); })
-        .sort(function (a, b) { return todayTime(a).localeCompare(todayTime(b)); })[0];
-      byId("next-reminder").textContent = upcoming ? upcoming.name + " · " + formatTime(todayTime(upcoming)) : "No upcoming reminder today";
-    }
     function renderHistory() {
       var list = byId("history-list");
       var key = dateKey(historySelected);
@@ -885,7 +875,7 @@
       historySelected.setHours(0, 0, 0, 0);
       renderHistory();
     });
-    function render() { renderCards(); renderSchedule(); renderSummary(); renderHistory(); renderProgress(); renderNext(); }
+    function render() { renderCards(); renderSchedule(); renderSummary(); renderHistory(); renderProgress(); }
     var editingSlot = null;
     var editorOffset = 0;
     function openEditor(slot, presetName) {
@@ -1035,7 +1025,6 @@
         }
       });
       if (changed) render();
-      else renderNext();
     }, 15000);
   </script>
 </body>
