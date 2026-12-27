@@ -4,7 +4,7 @@ REMND is a mobile-friendly medication reminder demo. It displays a synthetic pat
 
 ## Features
 
-- **Today** — medication cards, daily progress, the next reminder and large status buttons.
+- **Today** — medication cards, daily progress and large status buttons.
 - **Schedule** — manage today’s and tomorrow’s reminders, choose daily or selected-day repeats, and optionally open the monthly calendar.
 - **History** — review saved medication responses one day at a time or open a read only physician medication report.
 - **Health Summary** — view patient information and expandable medication, allergy, immunization and procedure sections.
@@ -45,7 +45,7 @@ The client ID and launch settings are public app configuration. The app does not
 3. Check the card color and written status. Orange means **Unconfirmed**, green means **Taken**, and red means **Not taken**. Unconfirmed means no response has been recorded.
 4. Select **✓ Taken** or **✕ Not taken** on the medication card to record your response.
 5. If you select the wrong response, choose **Undo** on that card and record the correct response.
-6. Daily progress and the next reminder appear above the medication cards when available.
+6. Daily progress appears above the medication cards.
 
 ### Set or change a reminder
 
