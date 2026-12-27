@@ -68,7 +68,7 @@ The client ID and launch settings are public app configuration. The app does not
 
 1. Select **History** from the bottom navigation.
 2. Select **View physician report**.
-3. Review the medication names, dates, scheduled times and responses. **Unconfirmed** means no response was recorded.
+3. Review the report from the earliest saved date through today. Each date shows medication names, scheduled times and responses. Dates without entries are marked accordingly. **Unconfirmed** means no response was recorded.
 4. Select **Print report** if you want to use the browser’s print options, or **Close** to return to History.
 
 The report is read only and reflects the history saved in the current browser when opened. It does not send data to a physician or update the FHIR server. Reopen it to see later responses.
