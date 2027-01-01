@@ -13,6 +13,14 @@ REMND is a mobile-friendly medication reminder demo. It displays a synthetic pat
 - **Undo** — correct an accidental status selection.
 - **Demo persistence** — save daily schedules and patient-reported responses in this browser.
 
+## Files
+
+| File | Purpose |
+| --- | --- |
+| [launch.html](launch.html) | Starts the SMART patient standalone launch in the sandbox. |
+| [index.html](index.html) | Displays the app, retrieves patient records, manages reminders and history, and builds the physician report. |
+| [README.md](README.md) | Explains how to launch and use REMND, the rubric requirements, and demo limitations. |
+
 ## How to launch
 
 1. Open [REMND](https://eliseosotelo.github.io/REMND/). The welcome screen should say **Welcome to REMND**.
@@ -96,6 +104,17 @@ After SMART authorization, the app gets the selected patient ID from the launch 
 
 The returned medication display uses the name in the medication codeable concept or the display text in a medication reference when available. The warning compares medication codes with allergy codes when both records provide codes. Browser-saved reminder times and patient responses are demo data, not FHIR records.
 
+**Code guide**
+
+- `renderCards()` displays the medication cards and response controls.
+- `renderSchedule()` displays reminder times and the Today and Tomorrow choices.
+- `renderSummary()` displays the available patient information and resource sections.
+- `loadDemoData()` loads the selected patient's saved schedules and responses from this browser.
+- `renderHistory()` displays one day of saved responses.
+- `openPhysicianReport()` builds the read only report in date order through today.
+
+These functions are in [index.html](index.html). Reminder responses are stored locally and are not written back to the FHIR server.
+
 The app reads only the first result page for each search. Medication orders can include historical records and are not confirmed as a current medication list. Procedure records can describe nonsurgical care. An empty result or unavailable resource does not establish a complete history.
 
 ## Requirement 3 — SMART workflow and settings
@@ -110,6 +129,19 @@ The app gives each medication response both a color and a written label. Unconfi
 
 Unavailable or empty data is shown as such. The Health Summary displays available patient information and resource entries, and its contents may be incomplete. The medication-allergy warning is labelled as a possible match. It checks a limited exact code match and does not resolve medication references, compare free text, or detect cross-reactivity. An unmarked medication card does not establish that a medication is safe.
 
+## Workflow diagram
+
+```mermaid
+flowchart TD
+    A[Patient opens REMND] --> B[launch.html starts SMART sign-in]
+    B --> C[Sandbox returns to index.html]
+    C --> D[App reads selected patient FHIR records]
+    D --> E[Today and Health Summary]
+    E --> F[Patient records a medication response]
+    F --> G[Browser saves the response]
+    G --> H[History and physician report]
+```
+
 ## Requirement 5 — Responsible development
 
 This is an educational demo. Use synthetic SMART sandbox patients only. Do not put real patient information, passwords, access tokens, or secrets in the repository or screenshots.
@@ -120,3 +152,11 @@ Reminder schedules and patient responses are saved in browser storage for the se
 
 Not applicable. REMND does not include a feature that transfers patient information through a clipboard.
 
+
+## Demo limitations
+
+- The medication search requests up to 20 records. Allergy, immunization and procedure searches request up to 100 each. REMND does not follow additional result pages.
+- Medication orders can include historical records and do not establish current medication use. Patient responses are self reported and are not verified.
+- The allergy warning checks exact matching codes for confirmed, active medication allergies. It does not resolve medication references, compare free text or detect cross-reactivity. An unmarked card does not establish safety.
+- Schedules and responses are stored in the current browser for the selected demo patient. Clearing browser data can remove them. The physician report can be printed, but it does not automatically share history with another device or electronic health record.
+- Reminders appear while the page is open. REMND does not send background notifications or provide dosing advice.
